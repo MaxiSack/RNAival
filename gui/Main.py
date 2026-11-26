@@ -56,6 +56,8 @@ class Main():
 		self.mapTargets = list()	#filled by adding targets!
 		self.evalTypes = list()		#added by siI_eval and dsP_eval or other evaluation scripts
 		
+		self.msgPopups = list()	#position of current popups to stagger them
+		
 		self.PM = ParameterManager(self)
 		self.IM = InputManager()
 		

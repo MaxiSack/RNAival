@@ -45,8 +45,8 @@ def findFilesSelect(main):
 
 def addSeqFiles(main,inputFileList):
 	if inputFileList is None or len(inputFileList)==0:return
-	print(f"Adding seqfiles {inputFileList}")
-	main.IM.addSeqFiles(inputFileList)
+	print(f"[input] Adding sequencefiles \n\t{"\n\t".join([str(v) for v in inputFileList])}")
+	main.IM.addSeqFiles(main,inputFileList)
 	saveSeqFiles(main)
 
 def updateSeqFiles(main):	#Update the internally stored libaries with the selected values
@@ -120,6 +120,9 @@ def updateSeqFileList(main):
 	#updateSeqFiles(main)
 	#print(main.IM.toString())
 	main.seqFileDict = dict()
+	for ref in main.inputfiles_usedOptionMenuRefs:	#remove all refs from styleman before deleting them
+		main.styleman.registredOptionMenus.remove(ref)
+	main.inputfiles_usedOptionMenuRefs = list()
 	for child in main.seqFileListFrame.winfo_children():child.destroy()	#delete all existing widgeds, then re-add them
 	
 	main.input_selectionDict = dict()
@@ -159,6 +162,7 @@ def updateSeqFileList(main):
 	main.input_bulkPSVar = StringVar(value="-")	#dont overwrite if nothing selected here!
 	ref = OptionMenu(main.seqFileListFrame,main.input_bulkPSVar,"-",*PSkeys)
 	main.styleman.registredOptionMenus.append(ref)
+	main.inputfiles_usedOptionMenuRefs.append(ref)
 	ref.grid(column=3,row=row,sticky="ew")
 	ref.config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
 		activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
@@ -168,6 +172,7 @@ def updateSeqFileList(main):
 	main.input_bulkTargetVar = StringVar(value="-")	#dont overwrite if nothing selected here!
 	ref = OptionMenu(main.seqFileListFrame,main.input_bulkTargetVar,"-",*targetLabels)
 	main.styleman.registredOptionMenus.append(ref)
+	main.inputfiles_usedOptionMenuRefs.append(ref)
 	ref.grid(column=4,row=row,sticky="ew")
 	ref.config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
 		activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
@@ -177,6 +182,7 @@ def updateSeqFileList(main):
 	main.input_bulkEvalVar = StringVar(value="-")	#dont overwrite if nothing selected here!
 	ref = OptionMenu(main.seqFileListFrame,main.input_bulkEvalVar,"-",*main.evalTypes)
 	main.styleman.registredOptionMenus.append(ref)
+	main.inputfiles_usedOptionMenuRefs.append(ref)
 	ref.grid(column=5,row=row,sticky="ew")
 	ref.config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
 		activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
@@ -227,6 +233,7 @@ def updateSeqFileList(main):
 				else:
 					ref = OptionMenu(main.seqFileListFrame,psVar,*PSkeys)
 					main.styleman.registredOptionMenus.append(ref)
+					main.inputfiles_usedOptionMenuRefs.append(ref)
 					ref.grid(column=column,row=row,sticky="ew")
 					#TODO make function in styleman to create (and update) menus !!!
 					ref.config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
@@ -240,6 +247,7 @@ def updateSeqFileList(main):
 				main.seqFileDict[libKey][fkey] = targetVar
 				ref = OptionMenu(main.seqFileListFrame,targetVar,*targetLabels)	# Target label is now also their ID
 				main.styleman.registredOptionMenus.append(ref)
+				main.inputfiles_usedOptionMenuRefs.append(ref)
 				ref.grid(column=column,row=row,sticky="ew")
 				ref.config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
 					activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
@@ -252,6 +260,7 @@ def updateSeqFileList(main):
 				main.seqFileDict[libKey][fkey] = evalVar
 				ref = OptionMenu(main.seqFileListFrame,evalVar,*main.evalTypes)
 				main.styleman.registredOptionMenus.append(ref)
+				main.inputfiles_usedOptionMenuRefs.append(ref)
 				ref.grid(column=column,row=row,sticky="ew")
 				ref.config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
 					activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
@@ -469,6 +478,7 @@ def add_inputGUI(main):
 	inputFrame_main.columnconfigure(1,weight=1,uniform="fred")	# Targets
 	
 	# --------------------- read libraries // inputfiles ----------------
+	main.inputfiles_usedOptionMenuRefs = list()
 	inputFrame_seqFiles = ThemedFrame(inputFrame_main,style="TFrame")
 	inputFrame_seqFiles.grid(row=0,column=0,sticky="news",padx=main.frameBorderSize,pady=main.frameBorderSize)
 	inputFrame_seqFiles.rowconfigure(0,weight=0,uniform="fred")	# Heading

@@ -18,12 +18,8 @@ def prepareInput(main,psname,libIDs,paired=False,force=False):	#cat sequencing r
 		lib = main.IM.getLib(libID)
 		libraries[libID] = [lib.r1, lib.r2]
 	
-	print(f"{'-'*30} sRP {'-'*30}")
-	print(f"Processing parameter set {psname}, {"paired-end" if paired else "single-end"}")
-	print(f"[sRP prep] Selected input libraries and files:")
-	print("\n".join([libID+":"+"".join([f"\n\t{s}" for s in R1repeats])+"".join([f"\n\t{s}" for s in R2repeats]) for libID,(R1repeats,R2repeats) in libraries.items()]))
 	main.writeLog(f"{'-'*30} sRP {'-'*30}")
-	main.writeLog(f"Processing parameter set {psname},{"paired-end" if paired else "single-end"}")
+	main.writeLog(f"Processing parameter set {psname}, {"paired-end" if paired else "single-end"}",terminalPrefix="[sRP prep] ")
 	main.writeLog("Selected input libraries and files:")
 	main.writeLog("\n".join([libID+":"+"".join([f"\n\t{s}" for s in R1repeats])+"".join([f"\n\t{s}" for s in R2repeats]) for libID,(R1repeats,R2repeats) in libraries.items()]))
 	
@@ -176,7 +172,7 @@ def createIndex(main,psname,libIDs,force=False):
 			print(f"Error, problem with finding targets for {libID}: {main.IM.getLib(libID).mapTargets}; {main.IM.getTarget(main.IM.getLib(libID).mapTargets[0]).mainSeqID}")
 		if not target in grouping:grouping[target] = list()
 		grouping[target].append(libID)
-	print(f"[sRP Index] Groups: \n\t"+"\n\t".join([f"{key}:\t{value}" for key,value in grouping.items()]))
+	#print(f"[sRP Index] Groups: \n\t"+"\n\t".join([f"{key}:\t{value}" for key,value in grouping.items()]))
 	parameters["targets"] = list(grouping.keys())
 	return createIndexPipe(main,parameters,force=force)
 
@@ -191,7 +187,7 @@ def createIndexPipe(main,parameters,force=False):
 	commands = list()
 	for target in parameters["targets"]:
 		indexID = str(main.IM.getTarget(target).bundleID)
-		print(f"[sRP index] Target: {target}, ID: {indexID}")
+		#print(f"[sRP index] Target: {target}, ID: {indexID}")
 		Path(os.path.join(indexDir,indexID)).mkdir(parents=True, exist_ok=True)
 		targetList = list()
 		for i,target in enumerate(main.IM.getTarget(target).fastaList):
@@ -238,7 +234,7 @@ def mapReads(main,psname,libIDs,force=False):
 			key = (target,isPaired)
 			if not key in grouping:grouping[key] = list()
 			grouping[key].append(libID)
-		print(f"[sRP Map] Groups: \n\t"+"\n\t".join([f"{key}:\t{value}" for key,value in grouping.items()]))
+		#print(f"[sRP Map] Groups: \n\t"+"\n\t".join([f"{key}:\t{value}" for key,value in grouping.items()]))
 		main.mapTmp = [[main.IM.getTarget(target).bundleID,main.IM.getTarget(target).mainSeqID,main.IM.getTarget(target).mainLength,libIDs,isPaired] 
 				for (target,isPaired),libIDs in grouping.items()]
 		#run for each target
@@ -248,7 +244,7 @@ def mapReads(main,psname,libIDs,force=False):
 		group = main.mapTmp[0]
 		del main.mapTmp[0]
 		repeat = len(main.mapTmp)>0	#repeat this step until all map runs have been completed
-		print(f"[sRP Map] Group: {group}, Repeat: {repeat}")
+		#print(f"[sRP Map] Group: {group}, Repeat: {repeat}")
 		return mapReadsPipe(main,main.mapTmpParams,group,force=force),repeat
 	
 def mapReadsPipe(main,parameters,group,force=False):
@@ -329,7 +325,6 @@ def countReads(main,psname,libIDs,force=False):
 					{main.IM.getTarget(main.IM.getLib(libID).mapTargets[0]).mainSeqID}""")
 			if not target in grouping:grouping[target] = list()
 			grouping[target].append(libID)
-		print(f"[sRP Count] Groups: \n\t"+"\n\t".join([f"{key}:\t{value}" for key,value in grouping.items()]))
 		
 		main.countTmp = [[main.IM.getTarget(target).bundleID,main.IM.getTarget(target).mainSeqID,main.IM.getTarget(target).mainLength,libIDs]
 					 for target,libIDs in grouping.items()]
@@ -338,7 +333,6 @@ def countReads(main,psname,libIDs,force=False):
 		group = main.countTmp[0]
 		del main.countTmp[0]
 		repeat = len(main.countTmp)>0
-		print(f"[sRP Count] Group: {group}, Repeat: {repeat}")
 		return countReadsPipe(main,main.countTmpParams,group,force=force),repeat
 
 def countReadsPipe(main,parameters,group,force=False):
@@ -411,7 +405,7 @@ def runPipelineStep(main,stepID,psname,paired=False,selectedEndLibIDs=None):
 	if len(main.runningThreads)>0:	#delay the next step until the previous one has finished running
 		main.getMain().after(200,lambda sid = stepID: runPipelineStep(main,sid,psname,paired=paired,selectedEndLibIDs=selectedEndLibIDs))
 		return "wait"
-	print(f"[sRP] Running pipelinestep {stepID}, with PS {psname} - {"paired-end" if paired else "single-end"} for libraries: {selectedEndLibIDs}")
+	#print(f"[sRP] Running pipelinestep {stepID}, with PS {psname} - {"paired-end" if paired else "single-end"} for libraries: {selectedEndLibIDs}")
 	
 	
 	if stepID == "PREPRO":	# ---------------------------- prep ----------------------------
@@ -426,7 +420,6 @@ def runPipelineStep(main,stepID,psname,paired=False,selectedEndLibIDs=None):
 				if lib.isPairedEnd():pairedEndLibIDs.append(libID)
 				else: singleEndLibIDs.append(libID)
 			selectedEndLibIDs = [singleEndLibIDs,pairedEndLibIDs]
-			print(f"[sRP prep] {stepID} {psname}: se: {singleEndLibIDs}, pe: {pairedEndLibIDs}")
 		
 		if len(selectedEndLibIDs[0])==0 and len(selectedEndLibIDs[1])==0:
 			main.writeError("ERROR, no libraries selected!")

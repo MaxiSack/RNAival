@@ -527,17 +527,17 @@ def add_dsP_eval_GUI(main):
 	dsP_tableSettings.pack(fill="both",pady=(0,main.frameBorderSize*2))
 	ThemedLabel(dsP_tableSettings,text="Result table settings",anchor="w",style="Medium.TLabel").grid(column=0,row=0,columnspan=4,sticky="w",padx=main.frameBorderSize)
 	
-	ThemedLabel(dsP_tableSettings,text="Load RNA abundance stats into GUI",anchor="w").grid(column=0,row=1,sticky="ew",padx=main.frameBorderSize)
+	ThemedLabel(dsP_tableSettings,text="Load RNA abundance stats into GUI",anchor="w").grid(column=0,columnspan=3,row=1,sticky="ew",padx=main.frameBorderSize)
 	createTogglebutton(main,dsP_tableSettings,main.PM.add("dsP-RNAExpressionGUI","bool",True,
 		"boolerror","Load RNA abundance stats into GUI; may crowd the textoutput",tag="dsP-tables")).grid(column=2,row=1,sticky="e")
-	ThemedLabel(dsP_tableSettings,text="Write RNA abundance stats on reaload",anchor="w").grid(column=0,row=2,sticky="ew",padx=main.frameBorderSize)
+	ThemedLabel(dsP_tableSettings,text="Write RNA abundance stats on reaload",anchor="w").grid(column=0,columnspan=3,row=2,sticky="ew",padx=main.frameBorderSize)
 	createTogglebutton(main,dsP_tableSettings,main.PM.add("dsP-RNAExpressionFile","bool",False,
 		"boolerror","Write RNA abundance stats on reaload; whenever graphs are loaded into the GUI; only done during pipeline runs by default",
 		tag="dsP-tables")).grid(column=2,row=2,sticky="e")
-	ThemedLabel(dsP_tableSettings,text="Load RNA degradation stats into GUI",anchor="w").grid(column=0,row=3,sticky="ew",padx=main.frameBorderSize)
+	ThemedLabel(dsP_tableSettings,text="Load RNA degradation stats into GUI",anchor="w").grid(column=0,columnspan=3,row=3,sticky="ew",padx=main.frameBorderSize)
 	createTogglebutton(main,dsP_tableSettings,main.PM.add("dsP-RNADegradeGUI","bool",False,
 		"boolerror","Load RNA degradation stats into GUI; may crowd the textoutput",tag="dsP-tables")).grid(column=2,row=3,sticky="e")
-	ThemedLabel(dsP_tableSettings,text="Write RNA degradation stats on reload",anchor="w").grid(column=0,row=4,sticky="ew",padx=main.frameBorderSize)
+	ThemedLabel(dsP_tableSettings,text="Write RNA degradation stats on reload",anchor="w").grid(column=0,columnspan=3,row=4,sticky="ew",padx=main.frameBorderSize)
 	createTogglebutton(main,dsP_tableSettings,main.PM.add("dsP-RNADegradeFile","bool",False,
 		"boolerror","Write RNA degradation stats on reaload; whenever graphs are loaded into the GUI; only done during pipeline runs by default",
 		tag="dsP-tables")).grid(column=2,row=4,sticky="e")

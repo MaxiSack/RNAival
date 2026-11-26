@@ -69,6 +69,8 @@ class StyleManager:
 			self.textSelectedColour = "#000000"
 			self.textSelectedBackgroundColour = "#22dd77"
 			self.buttonTextColour = "#ffffff"
+			self.warnColour = "#dd8800"
+			self.errorColour = "#ff0000"
 			self.radioUnselectedColour = "#000000"
 			self.radioSelectedColour = "#00ff00"
 				
@@ -130,6 +132,8 @@ class StyleManager:
 				self.textBackgroundColour = "#ffffff"
 				self.textReadonlyBackgroundColour = "#cccccc"
 				self.backgroundColour = "#e2e2e2"
+				self.warnColour = "#000000"
+				self.errorColour = "#000000"
 				
 				self.main.graphBackgroundColour = "#ffffff"
 				self.main.graphLineColour = "#000000"
@@ -156,6 +160,9 @@ class StyleManager:
 			self.mystyle.configure("Medium.TLabel",font="System 14 bold")
 			self.mystyle.configure("TEST.TLabel",background="#ff0000")
 			self.mystyle.configure("Button.TLabel",font=self.main.buttonTextFont,foreground=self.buttonTextColour,background=self.buttonColour)
+			self.mystyle.configure("msg.TLabel",font="System 14 bold",foreground=self.textColour)
+			self.mystyle.configure("Warn.TLabel",font="System 14 bold",foreground=self.warnColour)
+			self.mystyle.configure("Error.TLabel",font="System 14 bold",foreground=self.errorColour)
 			self.mystyle.configure("TButton",font=self.main.buttonTextFont,foreground=self.buttonTextColour,background=self.buttonColour,relief="raised",borderwidth=self.main.frameBorderSize-1)#,lightcolor="DarkGreen",darkcolor="LightGreen")
 			self.mystyle.map("TButton",background=[("active",self.buttonHighlightColour)])
 			self.mystyle.configure("Selected.TButton",font=self.main.buttonTextFont,foreground=self.buttonTextColour,background=self.buttonColour,relief="sunken",borderwidth=self.main.frameBorderSize-1)#,lightcolor="DarkGreen",darkcolor="LightGreen")

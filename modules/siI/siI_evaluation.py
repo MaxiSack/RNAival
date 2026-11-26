@@ -73,7 +73,7 @@ def loadDataIntoGUI(main,libPairs,params,tableParams=None):
 					targetBundle.mainSequence[graphList[0][1][i][0]-1:graphList[0][1][i][0]+length-1],
 					getReverseSeq(targetBundle.mainSequence[graphList[0][1][i][0]-1:graphList[0][1][i][0]+length-1],main=main),
 					graphList[0][1][i][1]]				#enrichment count
-					 for i in range(regionlength)]
+					 for i in range(regionlength-length+1)]
 		elif strand==1:
 			pointDescriptor = [[pairLabel,
 					"siRNA-"+str(graphList[0][1][i][0]+length-1),	#ID = 5' Position on target
@@ -83,7 +83,7 @@ def loadDataIntoGUI(main,libPairs,params,tableParams=None):
 					getReverseSeq(targetBundle.mainSequence[graphList[0][1][i][0]-1:graphList[0][1][i][0]+length-1],main=main),
 					targetBundle.mainSequence[graphList[0][1][i][0]-1:graphList[0][1][i][0]+length-1],
 					graphList[0][1][i][1]]				#enrichment count
-					 for i in range(regionlength)]
+					 for i in range(regionlength-length+1)]
 		
 		if len(graphList) ==1:
 			# ------------- Abundance Bar graph -------------------
@@ -95,8 +95,8 @@ def loadDataIntoGUI(main,libPairs,params,tableParams=None):
 			main.comboGraphs[graphKeyA+"_"+psname] = graphA
 			#print(f"[siI eval] Added {graphKeyA} to comboGraphs.")
 			
-			maxCount = max([graphList[0][1][i][1] for i in range(regionlength)])
-			for i in range(regionlength):
+			maxCount = max([graphList[0][1][i][1] for i in range(regionlength-length+1)])
+			for i in range(regionlength-length+1):
 				pointDescriptor[i][-1] = round(graphList[0][1][i][1]/maxCount,3)
 			graphA.addPointDescriptor(descriptorFields,pointDescriptor)	#so that textoutput appears when a bar is selected
 		elif len(graphList) ==2:
@@ -108,7 +108,7 @@ def loadDataIntoGUI(main,libPairs,params,tableParams=None):
 			graphA.bundleID=bundleID
 			graphA.psname=psname
 			counts2 = [(graphList[0][1][i][0],graphList[0][1][i][1],graphList[1][1][i][1])
-						 for i in range(regionlength)]
+						 for i in range(regionlength-length+1)]
 			counts2Graph = ("",counts2)	#single graph gets no extra title
 			graphA.addData([counts2Graph],axislabels=[("5' Position on target","Abundance (enriched: +, control: -)")] if not hideLabels else None)
 			main.comboGraphs[graphKeyA+"_"+psname] = graphA
@@ -121,16 +121,16 @@ def loadDataIntoGUI(main,libPairs,params,tableParams=None):
 			graphV.bundleID=bundleID
 			graphV.psname=psname
 			points = [(graphList[0][1][i][0],log2((graphList[0][1][i][1]+1)/(graphList[1][1][i][1]+1)),log2(abs(graphList[0][1][i][1]-graphList[1][1][i][1])+1))
-					for i in range(regionlength)]
+					for i in range(regionlength-length+1)]
 			
 			# ------------- diff Bar graph -------------------
-			#pointHeatValues = [log2((graphList[0][1][i][1]+1)/(graphList[1][1][i][1]+1)) for i in range(regionlength)]
+			#pointHeatValues = [log2((graphList[0][1][i][1]+1)/(graphList[1][1][i][1]+1)) for i in range(regionlength-length+1)]
 			#maxHeat = max(max(pointHeatValues),1)
 			#col1 = "#000000"
 			#col2 = "#00ff00"
 			#pointColours = [interpolateColoursFraction(val/maxHeat, col1, col2) for val in pointHeatValues]
 			#logPoolCounts = [(graphList[0][1][i][0],graphList[0][1][i][0],log2(abs(graphList[0][1][i][1]-graphList[1][1][i][1])+1))
-			#			 for i in range(regionlength)]
+			#			 for i in range(regionlength-length+1)]
 			#logPoolGraph = (graphList[0][0]+"_log",logPoolCounts)
 			#graphV.addData([(graphList[0][0]+"_Volcano",points),logPoolGraph],
 			#	axislabels=[("Log2 Foldchange","Log2 Difference"),("Position","Log2 Difference")])
@@ -161,7 +161,9 @@ def loadDataIntoGUI(main,libPairs,params,tableParams=None):
 						round(fcnorm,3),									#FC normed
 						round(diffnorm,3),									#Diff normed
 						round(((fcnorm)**2 + (diffnorm)**2)**0.5 /distScalar * (1 if fcnorm>0 else -1),3),	#Dist-to-(0,0)
-						round(((1-fcnorm)**2 + (1-diffnorm)**2)**0.5 /distScalar + (1 if fcnorm<0 else 0),3)])	#Dist-to-(max,max)
+						round(
+							(((1-fcnorm)**2 + (1-diffnorm)**2)**0.5 / distScalar) if fcnorm>=0 else 
+							(((fcnorm-1)**2 + (-diffnorm-1)**2)**0.5 / distScalar),3)])			#Dist-to-(max,max)
 					pointDescriptor[i].append(round(1-pointDescriptor[i][-1],3))					#score is always last
 			
 			descriptorFieldsShort = descriptorFields[0:10]+[descriptorFields[-1]]
@@ -180,7 +182,7 @@ def loadDataIntoGUI(main,libPairs,params,tableParams=None):
 						graphList[0][1][i][0],
 						pointDescriptor[i][-1]  if pointDescriptor[i][-1]>0 else 0,
 						-pointDescriptor[i][-1] if pointDescriptor[i][-1]<0 else 0
-						) for i in range(regionlength)]
+						) for i in range(regionlength-length+1)]
 				scoreGraph = ("",scoreCounts)
 				graphS.addData([scoreGraph],axislabels=[("5' Position","Score")])
 				main.comboGraphs[graphNameS+"_"+psname] = graphS

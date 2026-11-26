@@ -7,6 +7,7 @@ from importlib import import_module
 import traceback
 import platform
 
+from tkinter import CENTER as tkinterCENTER
 from tkinter import BooleanVar
 from tkinter import StringVar
 from tkinter import IntVar
@@ -175,7 +176,7 @@ def loadProjectSelect(main):
 		initialdir=main.execPath)
 	if isinstance(settingsFile,str) and settingsFile!="":
 		print("[main func] Loading project "+settingsFile)
-		loadProject(main,settingsFile.removesuffix("ProjectSettings.json"))
+		loadProject(main,settingsFile.removesuffix("/ProjectSettings.json"))
 
 def updateLastProjectsFile(currentProject,execPath):
 	lastProjects = [currentProject]
@@ -368,9 +369,40 @@ def writeLog(main,text,error=False,warn=False,terminalPrefix=""):
 	
 def writeError(main,text,terminalPrefix=""):
 	writeLog(main,text,error=True,terminalPrefix=terminalPrefix)
-	main.mainNotebook.select(main.logTabIndex)
+	#main.mainNotebook.select(main.logTabIndex)	#now we popup a notice box instead of force-switching the tab
+	displayError(main,text)
 def writeWarning(main,text,terminalPrefix=""):
 	writeLog(main,text,warn=True,terminalPrefix=terminalPrefix)
+	displayWarning(main,text)
+def displayError(main,text):
+	displayMessage(main,text,style="error")
+def displayWarning(main,text):
+	displayMessage(main,text,style="warning")
+def displayMessage(main,text,style="default"):	#display a widget for a few seconda ontop of everything
+	displayText = text
+	displayStyle = "Medium.TLabel"
+	if style=="warning":
+		displayText = "Warning:\n"+text
+		displayStyle = "Warn.TLabel"
+	if style=="error":
+		displayText = "Error:\n"+text
+		displayStyle = "Error.TLabel"
+	msgFrame = ThemedFrame(main.mainWindow,style="gBorder.TFrame")
+	msgFrameInner = ThemedFrame(msgFrame,style="TFrame")
+	msgFrameInner.pack(fill="both",expand=True,padx=main.frameBorderSize*2,pady=main.frameBorderSize*2)
+	ThemedLabel(msgFrameInner,text=displayText,anchor="nw",style=displayStyle).pack(fill="both",expand=True,padx=main.frameBorderSize*4,pady=main.frameBorderSize*2)
+	
+	pos = 0
+	for i in range(10):
+		if pos in main.msgPopups:pos+=1
+		else:break
+	if pos==10:pos=0	#if all slots are filled, just place at pos 0
+	msgFrame.place(relx=0.5,rely=0.05+pos/10,anchor=tkinterCENTER)
+	main.msgPopups.append(pos)
+	msgFrame.after(5000,lambda main=main,target=msgFrame:destroyPopup(main,target))
+def destroyPopup(main,target):
+	target.destroy()
+	main.msgPopups.pop(0)	#since all have the same duration, can jsut pop the first in list
 
 def switchThemeDarkLight(main):	#switches between dark and the last (non-dark) theme
 	currentTheme = main.PM.get("currentTheme")

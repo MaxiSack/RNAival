@@ -4,7 +4,6 @@ channels:
   - bioconda
 dependencies:
   - bowtie
-  - bowtie2
   - cutadapt
   - ngmerge
   - pysam

@@ -96,8 +96,8 @@ def defineGUI(main):
 	logScrollbar = ThemedScrollbar(logFrame)
 	logScrollbar.pack(fill="y",expand=False,padx=(main.frameBorderSize*2,0),pady=main.frameBorderSize*2,side="left")
 	main.outputTextLog = main.styleman.getStyledText(logFrame)	#Log is now second tab 
-	main.outputTextLog.tag_configure("error",foreground="#ff0000",font=main.errorLogFont)
-	main.outputTextLog.tag_configure("warn",foreground="#dd8800",font=main.errorLogFont)
+	main.outputTextLog.tag_configure("error",foreground=main.styleman.errorColour,font=main.errorLogFont)
+	main.outputTextLog.tag_configure("warn",foreground=main.styleman.warnColour,font=main.errorLogFont)
 	main.outputTextLog.pack(fill="both",expand=True,padx=(0,main.frameBorderSize*2),pady=main.frameBorderSize*2,side="right")
 	logScrollbar.config(command=main.outputTextLog.yview)
 	main.outputTextLog.config(yscrollcommand = logScrollbar.set)

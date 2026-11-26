@@ -73,7 +73,7 @@ class TargetSequenceBundle():
 		if self.mainTarget.endswith(".embl"):
 			self.loadAnnotation(main=main)
 		else:
-			mainTarget = os.path.join(main.PM.get("projectPath"),self.mainTarget) if self.mainTarget.startswith(".") else self.mainTarget
+			mainTarget = os.path.join(main.PM.get("projectPath"),self.mainTarget) if self.mainTarget.startswith("fasta") else self.mainTarget
 			self.mainSeqID,self.mainSequence = seqIO.loadFasta(mainTarget,main=main)
 			self.mainTargetFasta = self.mainTarget
 		if not self.mainSequence is None:self.mainLength = len(self.mainSequence)
@@ -111,20 +111,15 @@ class InputManager():
 		#self.siiPairs = list()
 		self.availableTPS = dict()
 	
-	def addLib(self,path,path_r2=None,ppt="-",label="",comment=""):
-		#seqID = os.path.basename(path).removesuffix(".fasta.gz").removesuffix(".fasta").removesuffix(".fa")
+	def addLib(self,main,path,path_r2=None):
 		libID = getLibName(path)
-		if label == "":label=libID
-		if libID in self.libDict:	#update label and comment
-			if self.libDict[libID].r2 is None and self.libDict[libID].r1 != path:
-				self.libDict[libID].r2 = path
-				self.libDict[libID].isPairedEnd = True
-			self.libDict[libID].ppt=ppt
-			self.libDict[libID].label=label
-			self.libDict[libID].comment=comment
+		if libID in self.libDict:
+			main.writeWarning(f"Library {libID} already exists!",terminalPrefix="[IM]")
 		else:
-			self.libDict[libID] = Library(libID,path,r2=path_r2,ppt=ppt,label=label,comment=comment)
-		print(f"[IM] Added lib {self.libDict[libID].toString()}")
+			self.libDict[libID] = Library(libID,path,r2=path_r2,ppt="-",label=libID,comment="")	#TODO decouple LibID from label for graphs!
+			main.writeLog(f"Added library {libID}")
+			print(f"[IM] Added library {self.libDict[libID].toString()}")
+	
 	def updateLib(self,libID,ppt=None,label=None,comment=None,psname=None,mapTarget=None,evalType=None):
 		if not libID in self.libDict: return False
 		#if not ppt is None:self.libDict[libID].ppt=ppt
@@ -142,7 +137,7 @@ class InputManager():
 		return self.libDict
 	def getLibIDs(self):
 		return [lib.libID for lib in list(self.libDict.values())]
-	def addSeqFiles(self,inputFileList):	#TODO improve this as stated
+	def addSeqFiles(self,main,inputFileList):	#TODO improve this as stated
 		sortedFiles = sorted(inputFileList)
 		i=0
 		while i<len(sortedFiles):
@@ -152,10 +147,10 @@ class InputManager():
 			
 			#make system to find all libIDs and then group by that instead of going through a sorted list!
 			if i<len(sortedFiles)-1 and getLibName(sortedFiles[i]) == getLibName(sortedFiles[i+1]):
-				self.addLib(sortedFiles[i],path_r2=sortedFiles[i+1])	# ensure r1 countains "R1" and r2 "R2"
+				self.addLib(main,sortedFiles[i],path_r2=sortedFiles[i+1])	# ensure r1 countains "R1" and r2 "R2"
 				i+=2
 			else:
-				self.addLib(sortedFiles[i])
+				self.addLib(main,sortedFiles[i])
 				i+=1
 	def removeLib(self,libID):
 		if libID in self.libDict:
