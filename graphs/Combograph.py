@@ -217,23 +217,25 @@ class Combograph:
 		titleFontsize = int(26*fontMultiplier)
 		mySVG = list()
 		mySVG.append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>")
-		mySVG.append("<!-- Created by RNAival, from the project DigitalPROTECT, University of Halle -->")
+		mySVG.append("<!-- Created with RNAival (https://github.com/MaxiSack/RNAival), from the project DigitalPROTECT, University of Halle -->")
 		titleOffset = int(titleFontsize)*2
 		libNameSpace = int(40*fontMultiplier)
 		
 		nplots = len(self.allGraphData.keys()) if selectedGraphName is None else 1
-		mySVG.append("<svg x=\""+str(0)+"\" y=\""+str(0)+"\" width=\""+str(graphWidth+libNameSpace)+"\" height=\""
-			+str((graphHeight+10)*nplots+titleOffset)+"\" viewbox=\"0 0 "+str(graphWidth)
-			+" "+str((graphHeight+10)*nplots+titleOffset)+"\" xmlns=\"http://www.w3.org/2000/svg\">")
-		graphLib.svg_drawRect(mySVG,0,0,graphWidth+libNameSpace,(graphHeight+10)*nplots+titleOffset,sw=2,stroke="#000000",fill="#ffffff")
-		graphLib.svg_drawText(mySVG,graphWidth/2,titleFontsize,self.title,fontsize=int(titleFontsize),xanchor="middle",yanchor="middle")
+		vertical_graph_buffer = 10	#vertical buffer between graphs
+		totalHeight = (graphHeight+vertical_graph_buffer)*nplots+titleOffset
+		mySVG.append(
+			f"<svg x=\"0\" y=\"0\" width=\"{graphWidth+libNameSpace}\" height=\"{totalHeight}\""
+			+f" viewbox=\"0 0 {graphWidth} {totalHeight}\" xmlns=\"http://www.w3.org/2000/svg\">")
+		mySVG.append(graphLib.svg_drawRect(0,0,graphWidth+libNameSpace,totalHeight,sw=2,stroke="#000000",fill="#ffffff"))
+		mySVG.append(graphLib.svg_drawText(graphWidth/2,titleFontsize,self.title,fontsize=int(titleFontsize),xanchor="middle",yanchor="middle"))
 		
 		for i,(graphName,graphData) in enumerate(self.allGraphData.items()):
 			if not selectedGraphName is None:
 				if graphName!=selectedGraphName: continue
 				else: i=0
-			graphLib.svg_drawText(mySVG,graphWidth+int(7*fontMultiplier),(graphHeight+10)*i + titleOffset+graphHeight/2,str(graphName),
-				xanchor="middle",yanchor="bottom",rotation=90,fontsize=int(22*fontMultiplier))
+			mySVG.append(graphLib.svg_drawText(graphWidth+int(7*fontMultiplier),(graphHeight+10)*i + titleOffset+graphHeight/2,str(graphName),
+				xanchor="middle",yanchor="bottom",rotation=90,fontsize=int(22*fontMultiplier)))
 			canvas = graphLib.SVG_Canvas(mySVG,startx=0,starty=(graphHeight+10)*i + titleOffset,width=500,height=500)
 			if self.graphType == "HEAT":
 				graphData=graphData[0]
@@ -241,7 +243,6 @@ class Combograph:
 			else:
 				colourscale=None
 				legend=self.legend
-			canvas.set_styles(self.styles)
 			xlab,ylab = self.axislabels[graphName]
 			graphLib.canvas_createPlot(self,canvas,graphData,width=graphWidth,height=graphHeight,lineColour=self.main.graphLineColour,graphType=self.graphType,
 				colourscale=colourscale,fontMultiplier=fontMultiplier,

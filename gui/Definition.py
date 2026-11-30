@@ -13,6 +13,10 @@ from tkinter.ttk import Scrollbar as ThemedScrollbar
 from gui.functions import loadModules,loadProject,loadProjectSelect,createNewProjectMenu,openSettingsMenu,setTheme,switchThemeDarkLight,openAboutMenu
 from gui.inputSelection import add_inputGUI
 
+import graphs.drawGraphics	#these are not used here, but are loaded anyway since they are a core feature and not just module features
+import graphs.Combograph
+import graphs.InteractiveGraph
+
 from iostuff.programSettings import getLastProjects
 
 #ONLY gui definitions here!
