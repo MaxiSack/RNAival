@@ -92,6 +92,7 @@ class Main():
 		self.PM.reset(notTags=[self.globalProgramSettingsKey])
 		self.PM.clearPS()
 		self.IM.reset()
+		self.inputfiles_usedOptionMenuRefs = list()
 		self.resetTextOutput()
 		updateTargetListFrame(self)
 		functions.clearGraphics(self)
