@@ -10,24 +10,28 @@ def writeRNAExpressionStats(main,resultDir,countData,libIDs,bundleTarget,dsP_RNA
 	if dsP_RNAExpressionGUI or dsP_RNAExpressionFile:
 		print("[siGUI] Writing RNA expression stats...",end="")
 		header = "libID\tRNA-ID\tpos\tstrand\tlength\tcount\tc/c@len\tc/c@pos\tsequence"
-		if dsP_RNAExpressionGUI:main.writeTextOutput(header)
+		#if dsP_RNAExpressionGUI:main.writeTextOutput(header)
 		for libID in libIDs:
 			libText=""
-			for strand in [0,1]:
-				for RNA_annot in bundleTarget.annotation[strand]:
-					if RNA_annot[4] == "Guide" or RNA_annot[4] == "Passenger":
+			for annotationID,feature in bundleTarget.annotation.items():
+				for part in [0,1]:
+					if feature[part] is not None:
 						try:
-							totalOfLength = countData.getLengthCount(libID,0,RNA_annot[1])+countData.getLengthCount(libID,1,RNA_annot[1])
-							count = countData.getReadCount(libID,strand,RNA_annot[1],RNA_annot[0]-strand*(RNA_annot[1]-1))
-							totalPos = countData.getPosCount(libID,strand,RNA_annot[0])
-							if strand==1: sequence = getReverseSeq(bundleTarget.mainSequence[RNA_annot[0]-RNA_annot[1]:RNA_annot[0]],main=main)
-							else: sequence = bundleTarget.mainSequence[RNA_annot[0]-1:RNA_annot[0]+RNA_annot[1]-1]
+							start = feature[part]["START"]
+							length = feature[part]["LENGTH"]
+							strand = feature[part]["STRAND"]
+							totalOfLength = countData.getLengthCount(libID,0,length)+countData.getLengthCount(libID,1,length)
+							count = countData.getReadCount(libID,strand,length,start)
+							totalPos = countData.getPosCount(libID,strand,start)
+							sequence = bundleTarget.mainSequence[start-1:start+length-1]
+							if strand==1:sequence = getReverseSeq(sequence)
+							
 							stats=[
 								libID,
-								RNA_annot[3],
-								str(RNA_annot[0]),
+								feature[part]["LABEL"],
+								str(start),
 								"sense" if strand==0 else "anti",
-								str(RNA_annot[1]),
+								str(length),
 								str(count),
 								str(0 if totalOfLength==0 else round(count/totalOfLength,5)),
 								str(0 if totalPos==0 else round(count/totalPos,5)),
@@ -35,8 +39,9 @@ def writeRNAExpressionStats(main,resultDir,countData,libIDs,bundleTarget,dsP_RNA
 							libText+="\n"+"\t".join(stats)
 						except Exception as e:
 							print(e)
-							print("error with esiRNA annotation: "+str(RNA_annot))
-			if dsP_RNAExpressionGUI:main.writeTextOutput(libText)
+							print("error with esiRNA annotation: "+str(feature[part]))
+			
+			if dsP_RNAExpressionGUI:main.writeTextOutput("\n"+header+libText)
 			if dsP_RNAExpressionFile:
 				with open(os.path.join(resultDir,libID+"_esiRNA.tsv"),"w") as esiWriter:
 					esiWriter.write(header+libText)
@@ -48,22 +53,27 @@ def writeRNADegradeStats(main,resultDir,countData,libIDs,bundleTarget,dsP_RNADeg
 		for libID in libIDs:
 			if dsP_RNADegradeGUI:main.writeTextOutput(f"\n{libID}")
 			header = "length"
-			for strand in [0,1]:
-				for esiRNA in bundleTarget.annotation[strand]:
-					if esiRNA[4] == "Guide" or esiRNA[4] == "Passenger":
-						header+="\t"+esiRNA[3]+"-5\t"+esiRNA[3]+"-3"
+			for annotationID,feature in bundleTarget.annotation.items():
+				for part in [0,1]:
+					if feature[part] is not None:
+						header+="\t"+feature[part]["LABEL"]+"-5\t"+feature[part]["LABEL"]+"-3"
+			
 			outText = ""+header
 			for length in range(dsP_RNADegrade_max,dsP_RNADegrade_min-1,-1):
 				outText+="\n"+str(length)
-				for strand in [0,1]:
-					for esiRNA in bundleTarget.annotation[strand]:
-						if esiRNA[4] == "Guide" or esiRNA[4] == "Passenger":
+				for annotationID,feature in bundleTarget.annotation.items():
+					for part in [0,1]:
+						if feature[part] is not None:
+							
+							start = feature[part]["START"]
+							strand = feature[part]["STRAND"]
 							try:
-								count5p = countData.getReadCount(libID,strand,length,esiRNA[0]-strand*(length-1))
-								count3p = countData.getReadCount(libID,strand,length,esiRNA[0]+(1-strand)*(esiRNA[1]-length)-strand*(esiRNA[1]-1))
+								count5p = countData.getReadCount(libID,strand,length,start)
+								count3p = countData.getReadCount(libID,strand,length,start+feature[part]["LENGTH"]-length)
 								outText+="\t"+str(count5p)+"\t"+str(count3p)
 							except:
-								print("error with esiRNA annotation: "+str(esiRNA))
+								print("error with annotation: "+str(feature[part]))
+			
 			if dsP_RNADegradeGUI:main.writeTextOutput(outText)
 			if dsP_RNADegradeFile:
 				with open(os.path.join(resultDir,libID+"_esiRNA_degrade.tsv"),"w") as esiWriter:
@@ -83,7 +93,7 @@ def getGrouping(main,selectedLibIDs):
 			print(f"Error, problem with finding targets for {libID}: {main.IM.getLib(libID).getCountfiles()}")
 	return grouping
 
-def loadDataIntoGUI(main,wantedgraphs,selectedLibIDs,highlightStyles=None,tableParams=None):
+def loadDataIntoGUI(main,wantedgraphs,selectedLibIDs,colours=None,tableParams=None):
 	grouping = getGrouping(main,selectedLibIDs)
 		
 	#print(f"\n[dsP eval] Groups: \n"+"\n".join([f"{key}:\t{value}" for key,value in sorted(grouping.items())])+"\n")
@@ -105,24 +115,14 @@ def loadDataIntoGUI(main,wantedgraphs,selectedLibIDs,highlightStyles=None,tableP
 			continue
 		
 		#---------------------- Prepare graphs -------------------
-		siRNAPos = [dict(),dict()]	#TODO this is somewhat redundant with annotation
-		if not bundleTarget.annotation is None:
-			for strand,entrylist in enumerate(bundleTarget.annotation):
-				for feature in entrylist:
-					#start,length,class,id,ps/gs,label
-					#if "gs" in feature[2] or "ps" in feature[2]:
-					if feature[4] == "Guide" or feature[4] == "Passenger":
-						siRNAPos[strand][feature[0]]=feature[1]
-					else:
-						#print(feature[1])
-						pass
 		for dic in wantedgraphs:
 			dic["mainTargetSeqID"] = bundleTarget.mainSeqID	#mainTarget
 			dic["bundleID"] = bundleID
 			dic["psname"] = psname
-		#TODO fix highlightStyles, do we still need that?	highlightStyles is used to colour the bars, cols from graphdef is used for the legend. ????
+		
 		if len(wantedgraphs)>0:
-			loadGraphs(main,countData,libIDs,wantedgraphs,siRNAPos,annotation=bundleTarget.annotation,highlightStyles=highlightStyles)
+			loadGraphs(main,countData,libIDs,wantedgraphs,annotation=bundleTarget.annotation,colours=colours)
+			pass
 		
 		#---------------------- Create tabular output -------------------
 		if not tableParams is None:

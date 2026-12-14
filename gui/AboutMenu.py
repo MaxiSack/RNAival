@@ -8,7 +8,6 @@ from tkinter import PhotoImage
 from tkinter.ttk import Label as ThemedLabel
 from tkinter.ttk import Frame as ThemedFrame
 from tkinter.ttk import Button as ThemedButton
-from tkinter.ttk import Entry as ThemedEntry
 
 class AboutMenu():
 	def __init__(self,main):

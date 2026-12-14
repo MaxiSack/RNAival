@@ -6,6 +6,8 @@ from tkinter import Text
 from tkinter import Menu
 from tkinter.font import Font
 from tkinter.ttk import Style
+from tkinter.ttk import OptionMenu as ThemedOptionMenu
+from tkinter.ttk import Entry as ThemedEntry
 
 class StyleManager:
 	def __init__(self,main,initialTheme="light",execPath=""):
@@ -16,8 +18,9 @@ class StyleManager:
 		self.registredStyledTextFields = list()
 		self.registredMenus = list()
 		self.registredBG = list()
-		self.registredOptionMenus = list()
 		self.registredOptionMenuButtons = list()
+		
+		self.dropdowns = list()
 		
 		self.main.headerfont = "System 24 bold"
 		self.main.notebookTextFont = "System 14 bold"
@@ -25,6 +28,9 @@ class StyleManager:
 		self.main.textFont = "System 12"
 		self.main.logFont = "Mono 10"
 		self.main.errorLogFont = "Mono 10 bold"
+		self.main.dropDownFont = "System 9"
+		self.main.entryFont = "System 9"
+		self.main.entryFont_mono = "Mono 9"
 		
 		#----------------------- figure out OS-based scaling -----------------------
 		fontObj = Font(root=self.mainWindow,font="System 10")
@@ -189,6 +195,11 @@ class StyleManager:
 			self.mystyle.map("TNotebook.Tab",background = [("selected",self.buttonColour)],
 				padding = [("selected",(self.main.notebookPadding*6,self.main.notebookPadding*2,self.main.notebookPadding*6,0))])#,foreground = [("selected",self.buttonTextColour)])
 			
+			#-------------- Dropdown menus --------------
+			self.mystyle.configure("TMenubutton",font=self.main.dropDownFont,foreground=self.textColour,background=self.textBackgroundColour,arrowsize=0)
+			self.mystyle.map("TMenubutton",background=[("active",self.buttonHighlightColour)])
+			#Only the button can by styled, the menu needs manual styling; see self.configDropdown()
+			
 			#file select menue is partially styled ~ bg + fg + fontsize
 			#self.mystyle.configure("Treeview",font=self.main.textFont,foreground=self.textColour,background=self.backgroundColour)
 		
@@ -197,8 +208,7 @@ class StyleManager:
 			textfield.configure(bg=self.textBackgroundColour,fg=self.textColour,selectbackground=self.textSelectedBackgroundColour,
 				selectforeground=self.textSelectedColour)
 		
-		#These are used by parameters and are not project dependent (static), but do get generated and deleted with the settingsmenu!
-		#for tbl,boolVar in self.main.toggleButtonReferenceDict.values():
+		#These are used by parameters and are not project dependent (static), but do get generated and properly deleted with the settingsmenu!
 		for key in list(self.main.toggleButtonReferenceDict.keys()):
 			tbl,boolVar = self.main.toggleButtonReferenceDict[key]
 			try:
@@ -209,13 +219,11 @@ class StyleManager:
 					for tb in tbl:
 						tb["image"]=self.main.box_empty
 			except Exception as e:
-				if "invalid command name" in str(e):	#widget doesnt exist anymore
-					#tkinter.TclError: invalid command name
-					del self.main.toggleButtonReferenceDict[key]	#dirty fix for not properly removing togglebuttons from this dict #TODO
+				print(f"[Styleman][Error] Error setting style of togglebutton with key {key}:")
+				if "invalid command name" in str(e):	#tkinter.TclError: invalid command name	#widget doesnt exist anymore
+					del self.main.toggleButtonReferenceDict[key]	#remove entries that have been destroyed, but not properly removed from this
 				else:
-					print(f"[Styleman][Error] Error setting style of togglebutton with key {key}:")
 					print(e)
-				
 		
 		#These are only used for annotation and therefore project-dependent (dynamic)
 		for foldoutID,frameRef in enumerate(self.main.foldoutFrameReferenceList):
@@ -236,18 +244,48 @@ class StyleManager:
 		for scrollFrame in self.registredBG:
 			scrollFrame.setCanvasBG(self.backgroundColour)
 		
-		#These are only used for libraries and therefore project-dependent (dynamic)
-		for optionMenu in self.registredOptionMenus:
-			optionMenu.config(bg=self.backgroundColour,fg=self.textColour,activeforeground=self.textColour,activebackground=self.textBackgroundColour)
-			optionMenu["menu"].config(bg=self.backgroundColour,fg=self.textColour,activeforeground=self.textColour,activebackground=self.textBackgroundColour)
-		
 		#These are only used for siI eval and therefore project-dependent (dynamic)
 		for optionMenu in self.registredOptionMenuButtons:
-			optionMenu.config(bg=self.buttonColour,fg=self.buttonTextColour,activeforeground=self.textColour,activebackground=self.buttonHighlightColour)
-			optionMenu["menu"].config(bg=self.backgroundColour,fg=self.textColour,activeforeground=self.textColour,activebackground=self.textBackgroundColour)
+			try:
+				optionMenu.config(bg=self.buttonColour,fg=self.buttonTextColour,activeforeground=self.textColour,activebackground=self.buttonHighlightColour,font=self.main.dropDownFont)
+				optionMenu["menu"].config(bg=self.backgroundColour,fg=self.textColour,activeforeground=self.textColour,activebackground=self.textBackgroundColour,font=self.main.dropDownFont)
+			except:
+				print(f"[Warning][Styleman] OptionmenuButton was destroyed, but not removed from style-list: {optionMenu}")
+		
+		#These can be gained from styleman.addDropdown() and used where needed, but should be removed with styleman.removeDropdownRefs() before destruction
+		removeRefs = list()
+		for dropdown in self.dropdowns:
+			try:
+				self.configDropdown(dropdown["menu"])
+			except:
+				removeRefs.append(dropdown)
+				print(f"[Warning][Styleman] Dropdown was destroyed, but not removed from style-list: {dropdown}")
+		for ref in removeRefs:
+			self.dropdowns.remove(ref)
+	
+	def configDropdown(self,menu):
+		menu.config(
+			fg=self.textColour,
+			activeforeground=self.textColour,
+			font=self.main.dropDownFont,
+			bg=self.textBackgroundColour,
+			activebackground=self.buttonHighlightColour)
+	
+	def addDropdown(self,parent,var,options,**kwargs):	#Generate a dropdown menu that is styled uniformly and managed by the stylemanager
+		dropdown = ThemedOptionMenu(parent,var,var.get(),*options,**kwargs)
+		self.dropdowns.append(dropdown)
+		self.configDropdown(dropdown["menu"])
+		return dropdown
+	
+	def removeDropdownRefs(self,refs):
+		for ref in refs:
+			try:
+				self.dropdowns.remove(ref)
+				#print(f"[Debug][Styleman] Removing dropdown ref: {ref}")
+			except:
+				print(f"[Warning][Styleman] Dropdown ref was was already removed: {ref}")
 	
 	def reset(self):
-		self.registredOptionMenus = list()
 		self.registredOptionMenuButtons = list()
 	
 	def getStyledText(self,parent):
@@ -266,3 +304,9 @@ class StyleManager:
 		self.registredMenus.append(menubar)
 		return menubar
 	
+	def getStyledEntry(self,*args,**kwargs):
+		if "font" not in kwargs: kwargs["font"]=self.main.entryFont
+		return ThemedEntry(*args,**kwargs)
+	def getStyledEntry_mono(self,*args,**kwargs):
+		if "font" not in kwargs: kwargs["font"]=self.main.entryFont_mono
+		return ThemedEntry(*args,**kwargs)

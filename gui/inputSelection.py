@@ -19,7 +19,7 @@ from tkinter import StringVar
 from tkinter.ttk import Label as ThemedLabel
 from tkinter.ttk import Frame as ThemedFrame
 from tkinter.ttk import Button as ThemedButton
-from tkinter.ttk import Entry as ThemedEntry
+from tkinter.ttk import OptionMenu as ThemedOptionMenu
 
 from tkinter.filedialog import askdirectory
 from tkinter.filedialog import askopenfilenames
@@ -67,17 +67,11 @@ def saveSeqFiles(main):
 
 def deleteLibrary(main,libKey):
 	print(f"[input] Deleting library {libKey}")
-	#print(f"[input] Stylemen optionMenus: {len(main.styleman.registredOptionMenus)}")
+	main.styleman.removeDropdownRefs(main.seqFileDict[libKey]["dropdowns"])
 	for widget in main.seqFileDict[libKey]["widgets"]:
-		try:main.styleman.registredOptionMenus.remove(widget)	#remove widgets from styleman
-		except:pass
 		widget.destroy()
-	main.seqFileDict[libKey] = None	#only delete GUI elements and GUI-based entries, dont save to IM yet (allows undoing if you dont "save changes")
-	#print(f"[input] Stylemen optionMenus: {len(main.styleman.registredOptionMenus)}")
-	
-	#updateSeqFiles(main)	#save changes
-	#main.IM.removeLib(libKey)	#remove lib
-	#updateSeqFileList(main)	#update list
+	main.seqFileDict[libKey] = None
+	#only delete GUI elements and GUI-based entries, dont save to IM yet (allows undoing if you dont "save changes")
 
 def _setSelectionState(main,libID,newState):
 	main.input_selectionDict[libID][0]=newState
@@ -115,17 +109,21 @@ def _modifySelected(main):
 
 def updateSeqFileList(main):
 	print("[input] Updating input file list")
-	#print(f"[input] Stylemen optionMenus: {len(main.styleman.registredOptionMenus)}")
-	starttime = time.time()
-	#updateSeqFiles(main)
-	#print(main.IM.toString())
-	main.seqFileDict = dict()
-	for ref in main.inputfiles_usedOptionMenuRefs:	#remove all refs from styleman before deleting them
-		main.styleman.registredOptionMenus.remove(ref)
-	main.inputfiles_usedOptionMenuRefs = list()
-	for child in main.seqFileListFrame.winfo_children():child.destroy()	#delete all existing widgeds, then re-add them
+	#starttime = time.time()
 	
+	#first remove refs to bulk-modify dropdowns
+	main.styleman.removeDropdownRefs(main.inputfiles_usedOptionMenuRefs)
+	main.inputfiles_usedOptionMenuRefs = list()
+	#then refs to library dropdowns
+	for libRow in main.seqFileDict.values():
+		if libRow is not None:
+			main.styleman.removeDropdownRefs(libRow["dropdowns"])
+	main.seqFileDict = dict()
+	#then delete all elements
+	for child in main.seqFileListFrame.winfo_children():child.destroy()
 	main.input_selectionDict = dict()
+	
+	#then re-generate all elements with the new values
 	
 	row=0
 	#Table header
@@ -157,37 +155,22 @@ def updateSeqFileList(main):
 	
 	#comment
 	main.input_bulkCommentVar = StringVar(value="")	#but dont overwrite if the field is empty
-	ThemedEntry(main.seqFileListFrame,textvariable=main.input_bulkCommentVar).grid(column=2,row=row,sticky="ew")
+	main.styleman.getStyledEntry(main.seqFileListFrame,textvariable=main.input_bulkCommentVar).grid(column=2,row=row,sticky="ew")
 	#parameterset for pre-processing
 	main.input_bulkPSVar = StringVar(value="-")	#dont overwrite if nothing selected here!
-	ref = OptionMenu(main.seqFileListFrame,main.input_bulkPSVar,"-",*PSkeys)
-	main.styleman.registredOptionMenus.append(ref)
+	ref = main.styleman.addDropdown(main.seqFileListFrame,main.input_bulkPSVar,["-"]+PSkeys)
 	main.inputfiles_usedOptionMenuRefs.append(ref)
 	ref.grid(column=3,row=row,sticky="ew")
-	ref.config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
-		activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
-	ref["menu"].config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
-		activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
 	#target
 	main.input_bulkTargetVar = StringVar(value="-")	#dont overwrite if nothing selected here!
-	ref = OptionMenu(main.seqFileListFrame,main.input_bulkTargetVar,"-",*targetLabels)
-	main.styleman.registredOptionMenus.append(ref)
+	ref = main.styleman.addDropdown(main.seqFileListFrame,main.input_bulkTargetVar,["-"]+targetLabels)
 	main.inputfiles_usedOptionMenuRefs.append(ref)
 	ref.grid(column=4,row=row,sticky="ew")
-	ref.config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
-		activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
-	ref["menu"].config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
-		activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
 	#evaluation
 	main.input_bulkEvalVar = StringVar(value="-")	#dont overwrite if nothing selected here!
-	ref = OptionMenu(main.seqFileListFrame,main.input_bulkEvalVar,"-",*main.evalTypes)
-	main.styleman.registredOptionMenus.append(ref)
+	ref = main.styleman.addDropdown(main.seqFileListFrame,main.input_bulkEvalVar,["-"]+main.evalTypes)
 	main.inputfiles_usedOptionMenuRefs.append(ref)
 	ref.grid(column=5,row=row,sticky="ew")
-	ref.config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
-		activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
-	ref["menu"].config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
-		activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
 	
 	fieldKeys=["selectlib","label","comment","PS","mapTargets","evalTypes"]
 	#print(f"[Input] PS-keys: {main.PM.getParameterSetKeys()}")
@@ -197,6 +180,7 @@ def updateSeqFileList(main):
 	for libKey,library in sorted(main.IM.getLibraries().items(),key=lambda x:x[0]):
 		row+=1
 		rowWidgets = list()
+		rowDropdownRefs = list()
 		libVals = library.serialize()
 		main.seqFileDict[libKey] = dict()
 		for column,fkey in enumerate(fieldKeys):
@@ -206,20 +190,20 @@ def updateSeqFileList(main):
 					style="FlatText.TButton",image=main.box_empty)
 				main.input_selectionDict[libVals['libID']] = [False,ref]
 				ref.grid(column=column,row=row,sticky="ew")
-			if fkey == "libID":	#TODO unused!	#displayes the libID	#separate form the label	#re-add and make the label actually free!
+			elif fkey == "libID":	#TODO unused!	#displayes the libID	#separate form the label	#re-add and make the label actually free!
 				ref = ThemedLabel(main.seqFileListFrame,text=libVals[fkey],anchor="w")
 				ref.grid(column=column,row=row,sticky="ew")
-			if fkey == "label":
+			elif fkey == "label":
 				labelVar = StringVar(value=libVals[fkey])
 				main.seqFileDict[libKey][fkey] = labelVar
-				ref = ThemedEntry(main.seqFileListFrame,textvariable=labelVar)
+				ref = main.styleman.getStyledEntry(main.seqFileListFrame,textvariable=labelVar)
 				ref.grid(column=column,row=row,sticky="ew")
-			if fkey == "comment":
+			elif fkey == "comment":
 				commentVar = StringVar(value=libVals[fkey])
 				main.seqFileDict[libKey][fkey] = commentVar
-				ref = ThemedEntry(main.seqFileListFrame,textvariable=commentVar)
+				ref = main.styleman.getStyledEntry(main.seqFileListFrame,textvariable=commentVar)
 				ref.grid(column=column,row=row,sticky="ew")
-			if fkey == "PS":
+			elif fkey == "PS":
 				#print(f"[Input] PS-keys: {PSkeys}")
 				if psCount < 1:	#shouldnt happen, since sRP has a default PS
 					print("\n\n[Input selection] ERROR, no parametersets to select!\n\n")
@@ -231,52 +215,37 @@ def updateSeqFileList(main):
 					ref = ThemedLabel(main.seqFileListFrame,text=psVar.get(),anchor="center")
 					ref.grid(column=column,row=row,sticky="ew")
 				else:
-					ref = OptionMenu(main.seqFileListFrame,psVar,*PSkeys)
-					main.styleman.registredOptionMenus.append(ref)
-					main.inputfiles_usedOptionMenuRefs.append(ref)
+					ref = main.styleman.addDropdown(main.seqFileListFrame,psVar,PSkeys)
 					ref.grid(column=column,row=row,sticky="ew")
-					#TODO make function in styleman to create (and update) menus !!!
-					ref.config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
-						activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
-					ref["menu"].config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
-						activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
+					rowDropdownRefs.append(ref)
 			
-			if fkey == "mapTargets":
+			elif fkey == "mapTargets":
 				targetVar = StringVar(value="-")
 				if len(libVals[fkey])>0:targetVar.set(libVals[fkey][0])
 				main.seqFileDict[libKey][fkey] = targetVar
-				ref = OptionMenu(main.seqFileListFrame,targetVar,*targetLabels)	# Target label is now also their ID
-				main.styleman.registredOptionMenus.append(ref)
-				main.inputfiles_usedOptionMenuRefs.append(ref)
+				ref = main.styleman.addDropdown(main.seqFileListFrame,targetVar,targetLabels)	# Target label is now also their ID
 				ref.grid(column=column,row=row,sticky="ew")
-				ref.config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
-					activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
-				ref["menu"].config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
-					activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
+				rowDropdownRefs.append(ref)
 			
-			if fkey == "evalTypes":
+			elif fkey == "evalTypes":
 				evalVar = StringVar(value="-")
 				if len(libVals[fkey])>0:evalVar.set(libVals[fkey][0])
 				main.seqFileDict[libKey][fkey] = evalVar
-				ref = OptionMenu(main.seqFileListFrame,evalVar,*main.evalTypes)
-				main.styleman.registredOptionMenus.append(ref)
-				main.inputfiles_usedOptionMenuRefs.append(ref)
+				ref = main.styleman.addDropdown(main.seqFileListFrame,evalVar,main.evalTypes)
 				ref.grid(column=column,row=row,sticky="ew")
-				ref.config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
-					activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
-				ref["menu"].config(bg=main.styleman.backgroundColour,fg=main.styleman.textColour,font=main.logFont,
-					activeforeground=main.styleman.textColour,activebackground=main.styleman.textBackgroundColour)
+				rowDropdownRefs.append(ref)
 			rowWidgets.append(ref)
 		ref = ThemedButton(main.seqFileListFrame,image=main.xImage,command = lambda main=main,key = libKey: deleteLibrary(main,key)
 			,style="Exit.TButton")
 		ref.grid(column=len(fieldKeys),row=row,sticky="ew")
 		rowWidgets.append(ref)
 		main.seqFileDict[libKey]["widgets"] = rowWidgets
+		main.seqFileDict[libKey]["dropdowns"] = rowDropdownRefs
 		
 		#print(f"[input][Debug] adding {libKey} took {time.time()-lasttime} seconds")
 		lasttime = time.time()
 	#print(f"[input][Debug] updateSeqFileList took {time.time()-starttime} seconds\n")	#TODO do this in another update!
-	#print(f"[input] Stylemen optionMenus: {len(main.styleman.registredOptionMenus)}")
+	#print(f"[input] Stylemen dropdowns: {len(main.styleman.dropdowns)}")
 
 def selectMainTarget(main,menu):
 	globalFilePath = askopenfilename(filetypes=[("EMBL",".embl"),("Fasta",".fasta .fa")],title="Select the main target",initialdir=main.PM.get("projectPath"))
@@ -340,9 +309,9 @@ def addTargetBundleMenu(main):
 	
 	#mainpath,label,offTargets
 	ThemedLabel(addBundleMenu,text="Name:",anchor="w").grid(row=0,column=0,columnspan=1,sticky="news")
-	ThemedEntry(addBundleMenu,textvariable=menu.labelVar).grid(row=0,column=1,columnspan=3,sticky="news")	#label
+	main.styleman.getStyledEntry(addBundleMenu,textvariable=menu.labelVar).grid(row=0,column=1,columnspan=3,sticky="news")	#label
 	ThemedLabel(addBundleMenu,text="Description:",anchor="w").grid(row=1,column=0,columnspan=1,sticky="news")
-	ThemedEntry(addBundleMenu,textvariable=menu.commentVar).grid(row=1,column=1,columnspan=3,sticky="news")	#comment
+	main.styleman.getStyledEntry(addBundleMenu,textvariable=menu.commentVar).grid(row=1,column=1,columnspan=3,sticky="news")	#comment
 	
 	ThemedButton(addBundleMenu,text="Select main target",
 		command = lambda main=main,menu=menu:selectMainTarget(main,menu)
@@ -380,6 +349,14 @@ def addTargetBundleMenu(main):
 	addBundleMenu.rowconfigure(5,weight=2)
 	addBundleMenu.rowconfigure(6,weight=1,uniform="fred")
 
+def getDuplexDesc(label):
+	if label.endswith("_"): return "None"
+	elif label.endswith("_gs"): return "Guide"
+	elif label.endswith("_ps"): return "Passenger"
+	elif label.endswith("_5p"): return "5p"
+	elif label.endswith("_3p"): return "3p"
+	else: return "None"
+
 def showAnnotation(annotFrame,annotation,annotCount=None):	#just adds widgets displaying annotaiton onto frame and setting annotcount
 	for child in annotFrame.winfo_children():child.destroy()
 	
@@ -391,17 +368,20 @@ def showAnnotation(annotFrame,annotation,annotCount=None):	#just adds widgets di
 	ThemedLabel(annotFrame,text="Length",justify="left").grid(column=5,row=0,sticky="we",padx=15)
 	ThemedLabel(annotFrame,text="Description",justify="left").grid(column=6,row=0,sticky="we",padx=15)
 	trow=1
-	for strand in [0,1]:
-		for esiRNA in annotation[strand]:
-			ThemedLabel(annotFrame,text=str(esiRNA[3]),justify="left").grid(column=0,row=trow,sticky="we",padx=15)
-			ThemedLabel(annotFrame,text=str(esiRNA[2]),justify="left").grid(column=1,row=trow,sticky="we",padx=15)
-			ThemedLabel(annotFrame,text=str(esiRNA[4]),justify="left").grid(column=2,row=trow,sticky="we",padx=15)
-			ThemedLabel(annotFrame,text=str("sense" if strand == 0 else "anti"),justify="left").grid(column=3,row=trow,sticky="we",padx=15)
-			ThemedLabel(annotFrame,text=str(esiRNA[0]),justify="left").grid(column=4,row=trow,sticky="we",padx=15)
-			ThemedLabel(annotFrame,text=str(esiRNA[1]),justify="left").grid(column=5,row=trow,sticky="we",padx=15)
-			ThemedLabel(annotFrame,text=str(esiRNA[5]),justify="left").grid(column=6,row=trow,sticky="we",padx=15)
-			trow+=1
-	if not annotCount is None: annotCount.set(sum([len(a) for a in annotation]))
+	
+	for annotationID,feature in annotation.items():
+		for part in [0,1]:
+			if feature[part] is not None:
+				ThemedLabel(annotFrame,text=str(annotationID),justify="left").grid(column=0,row=trow,sticky="we",padx=15)
+				ThemedLabel(annotFrame,text=str(feature[part]["CLASS"]),justify="left").grid(column=1,row=trow,sticky="we",padx=15)
+				ThemedLabel(annotFrame,text=str(getDuplexDesc(feature[part]["LABEL"])),justify="left").grid(column=2,row=trow,sticky="we",padx=15)
+				ThemedLabel(annotFrame,text=str("sense" if feature[part]["STRAND"] == 0 else "anti"),justify="left").grid(column=3,row=trow,sticky="we",padx=15)
+				ThemedLabel(annotFrame,text=str(feature[part]["START"]),justify="left").grid(column=4,row=trow,sticky="we",padx=15)
+				ThemedLabel(annotFrame,text=str(feature[part]["LENGTH"]),justify="left").grid(column=5,row=trow,sticky="we",padx=15)
+				ThemedLabel(annotFrame,text=str(feature[part]["DESC"]),justify="left").grid(column=6,row=trow,sticky="we",padx=15)
+				trow+=1
+				
+	if not annotCount is None: annotCount.set(trow-1)
 
 def addTargetBundleFoldout(main,targetBundle):
 	bundleDescriptionFrameOuter = ThemedFrame(main.inputFrame_targetFilesList,style="gBorder.TFrame")

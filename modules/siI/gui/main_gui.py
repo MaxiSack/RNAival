@@ -2,7 +2,6 @@
 from tkinter.ttk import Label as ThemedLabel
 from tkinter.ttk import Frame as ThemedFrame
 from tkinter.ttk import Button as ThemedButton
-from tkinter.ttk import Entry as ThemedEntry
 from tkinter.ttk import Radiobutton as ThemedRadioButton
 
 from gui.ScrollableFrame import ScrollableFrame
@@ -82,7 +81,7 @@ def add_siIGUI(main):	#add_siI_eval_GUI
 	ThemedLabel(settingsFrame,text="Settings",anchor="nw",style="Medium.TLabel").grid(row=0,column=0,columnspan=2,sticky="news")
 	
 	ThemedLabel(settingsFrame,text="siRNA length:",anchor="w").grid(column=0,row=1,columnspan=2,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(settingsFrame,textvariable=main.PM.add("siI-siRNAlength","int",21,
+	main.styleman.getStyledEntry_mono(settingsFrame,textvariable=main.PM.add("siI-siRNAlength","int",21,
 		"siRNA length needs to be an integer!","Length of reads to analyse",tag="siI-general"),width=6).grid(column=2,row=1,sticky="ew",padx=main.frameBorderSize)
 	ThemedLabel(settingsFrame,text="Strand:",anchor="w").grid(column=0,row=2,columnspan=3,sticky="w",padx=main.frameBorderSize)
 	strandVar = main.PM.add("siI-strand","text","reverse","siRNA length needs to be an integer!","Length of reads to analyse",tag="siI-general")
@@ -99,7 +98,7 @@ def add_siIGUI(main):	#add_siI_eval_GUI
 	createTogglebutton(main,siI_tableSettings,main.PM.add("siI-siRNACandidatesGUI","bool",True,
 		"boolerror","Load RNA abundance stats into GUI; may crowd the textoutput",tag="siI-tables")).grid(column=1,row=1,sticky="e")
 	ThemedLabel(siI_tableSettings,text="Number of candidates:",anchor="w").grid(column=0,row=2,sticky="ew",padx=main.frameBorderSize)
-	ThemedEntry(siI_tableSettings,textvariable=main.PM.add("siI-siRNACandidatesAmount","int",30,
+	main.styleman.getStyledEntry_mono(siI_tableSettings,textvariable=main.PM.add("siI-siRNACandidatesAmount","int",30,
 		"siRNA length needs to be an integer!","Length of reads to analyse",tag="siI-tables"),width=6).grid(column=1,row=2,sticky="ew",padx=main.frameBorderSize)
 	ThemedLabel(siI_tableSettings,text="Write all siRNA candidates into file on reload",anchor="w").grid(column=0,row=3,sticky="ew",padx=main.frameBorderSize)
 	createTogglebutton(main,siI_tableSettings,main.PM.add("siI-siRNACandidatesFile","bool",False,

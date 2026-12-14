@@ -4,7 +4,6 @@ from tkinter import StringVar
 from tkinter.ttk import Label as ThemedLabel
 from tkinter.ttk import Frame as ThemedFrame
 from tkinter.ttk import Button as ThemedButton
-from tkinter.ttk import Entry as ThemedEntry
 
 class siIPair():	# Class that implements the siI pair GUI elements and contents and manages them
 	def __init__(self,main,parent,pairID=-1):
@@ -27,7 +26,7 @@ class siIPair():	# Class that implements the siI pair GUI elements and contents 
 		
 		ThemedLabel(pairFrame,text="Label:",style="TLabel").grid(column=0,row=0,columnspan=1,sticky="news",padx=(self.main.frameBorderSize,0))
 		self.labelVar = StringVar(value="New pairing")
-		ThemedEntry(pairFrame,textvariable=self.labelVar).grid(column=1,row=0,columnspan=1,sticky="ew")
+		main.styleman.getStyledEntry(pairFrame,textvariable=self.labelVar).grid(column=1,row=0,columnspan=1,sticky="ew")
 		
 		ThemedLabel(pairFrame,text="Enriched:",style="TLabel").grid(column=2,row=0,columnspan=1,sticky="news",padx=self.main.frameBorderSize*2)
 		ThemedLabel(pairFrame,text="Control:").grid(column=3,row=0,columnspan=1,sticky="news",padx=self.main.frameBorderSize*2)
@@ -49,26 +48,13 @@ class siIPair():	# Class that implements the siI pair GUI elements and contents 
 			self.main.writeError("Error, please run the pipeline before selecting siI pairs.")
 			return
 		self.select_TPS_var = StringVar(value="-")
-		self.select_TPS_menu = OptionMenu(pairFrame,self.select_TPS_var,*TPSlist,command = lambda selectedTPS: self._selectTPS(selectedTPS))
+		self.select_TPS_menu = main.styleman.addDropdown(pairFrame,self.select_TPS_var,TPSlist,command = lambda selectedTPS: self._selectTPS(selectedTPS))
 		self.select_TPS_menu.grid(column=1,row=1,columnspan=1,sticky="news")
-		self.main.styleman.registredOptionMenus.append(self.select_TPS_menu)
-		self.select_TPS_menu.config(
-			fg=self.main.styleman.textColour,
-			bg=self.main.styleman.backgroundColour,
-			font=self.main.logFont,
-			activeforeground=self.main.styleman.textColour,
-			activebackground=self.main.styleman.textBackgroundColour)
-		self.select_TPS_menu["menu"].config(
-			fg=self.main.styleman.textColour,
-			bg=self.main.styleman.backgroundColour,
-			font=self.main.logFont,
-			activeforeground=self.main.styleman.textColour,
-			activebackground=self.main.styleman.textBackgroundColour)
 		
 		ThemedLabel(pairFrame,text="Region-start:",style="TLabel").grid(column=0,row=2,sticky="news",padx=(self.main.frameBorderSize,0))
-		ThemedEntry(pairFrame,textvariable=self.startVar,width=10).grid(column=1,row=2,sticky="w")
+		main.styleman.getStyledEntry_mono(pairFrame,textvariable=self.startVar,width=10).grid(column=1,row=2,sticky="w")
 		ThemedLabel(pairFrame,text="Region-end:",style="TLabel").grid(column=0,row=3,sticky="news",padx=(self.main.frameBorderSize,0))
-		ThemedEntry(pairFrame,textvariable=self.endVar,width=10).grid(column=1,row=3,sticky="w")
+		main.styleman.getStyledEntry_mono(pairFrame,textvariable=self.endVar,width=10).grid(column=1,row=3,sticky="w")
 		ThemedFrame(pairFrame).grid(column=0,row=4,columnspan=2,sticky="news")
 		
 		ThemedButton(pairFrame,image=self.main.xImage,command = self._deleteYourself,style="Exit.TButton").grid(
@@ -112,8 +98,8 @@ class siIPair():	# Class that implements the siI pair GUI elements and contents 
 		self._updateAvailableLibIDs()
 	
 	def _deleteYourself(self):
-		if self.select_TPS_menu in self.main.styleman.registredOptionMenus:
-			self.main.styleman.registredOptionMenus.remove(self.select_TPS_menu)	#remove menu references from styleman
+		self.main.styleman.removeDropdownRefs([self.select_TPS_menu])
+		
 		if not self.select_enriched_menu is None and self.select_enriched_menu in self.main.styleman.registredOptionMenuButtons:
 			self.main.styleman.registredOptionMenuButtons.remove(self.select_enriched_menu)
 		if not self.select_control_menu is None and self.select_control_menu in self.main.styleman.registredOptionMenuButtons:

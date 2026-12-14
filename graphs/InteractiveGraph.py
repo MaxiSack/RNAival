@@ -13,7 +13,7 @@ import graphs.drawGraphics as graphLib
 
 class InteractiveGraph:
 	def __init__(self,main,parent,canvasHeight,title,safePath,colouring=None,exportFontsize=12,styles=None,positionalColouring=None,graphType="unset",
-			parentCombo=None,xlab=None,ylab=None,lineColours=None,fileSuffix=None):
+			parentCombo=None,xlab=None,ylab=None,lineColours=None,fileSuffix=None,xMarks=None):
 		#print(f"\n[IG] Creating new interactive graph {title}, Graph-height: "{height}")
 		
 		#---------------- object values ----------------
@@ -28,6 +28,7 @@ class InteractiveGraph:
 		self.pointRadius = 10
 		self.parentCombo = parentCombo
 		self.graphType = graphType
+		self.xMarks=xMarks
 		#print(f"[IG] Creating IG of parent \"{self.parentCombo.title}\" with title \"{self.title}\" and fileSuffix \"{self.fileSuffix}\"")
 		
 		#---------------- IG GUI def ----------------
@@ -287,7 +288,7 @@ class InteractiveGraph:
 			self.graphData = graphData	#list of position, value, ...
 		
 		if self.graphType=="HEAT":
-			self.highlightpositions = set()
+			self.highlightpositions = self.parentCombo.selectedPoints.copy()
 			self.colourscale,legendDesc = graphLib.getColourscale(self.graphData,colourscale_define)
 			self.legend=("Count:",legendDesc)
 			if -1 in self.yvals:self.legend[1].append(("#ff00ff","esiRNAs"))
@@ -305,8 +306,9 @@ class InteractiveGraph:
 			print("[IG] ERROR drawing graph: No graph data has been set!")
 			return
 		
-		self.dataObjects = graphLib.canvas_createPlot(self,self.canvas,self.graphData,width,height,graphType=self.graphType,lineColour=self.main.graphLineColour,
-				colourscale=self.colourscale,fontMultiplier=fontMultiplier,scaleFactor=self.main.osScaleFactor,pointRadius=pointRadius)
+		self.dataObjects,self.barhighlights = graphLib.canvas_createPlot(self,self.canvas,self.graphData,width,height,graphType=self.graphType,lineColour=self.main.graphLineColour,
+				colourscale=self.colourscale,fontMultiplier=fontMultiplier,scaleFactor=self.main.osScaleFactor,pointRadius=pointRadius,
+				highlightpos=self.parentCombo.selectedPoints,highlightColour="#ff00ff")
 	
 	def colourBar(self,bar,col="#ff0000",stroke="#ff0000"):
 		#print("[IG] Colouring bar "+str(bar)+" with "+str(col))

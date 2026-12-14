@@ -2,7 +2,6 @@
 from tkinter.ttk import Label as ThemedLabel
 from tkinter.ttk import Frame as ThemedFrame
 from tkinter.ttk import Button as ThemedButton
-from tkinter.ttk import Entry as ThemedEntry
 from tkinter.ttk import Radiobutton as ThemedRadioButton
 
 from gui.functions import createTogglebutton,makeParameterToggleFrame
@@ -20,18 +19,15 @@ def getColours(main):	# ------------------ colours ------------------------
 	colour_secondary_guide=main.PM.get("dsP-_colour_secondary_guide")
 	colour_secondary_passenger=main.PM.get("dsP-_colour_secondary_passenger")
 	
-	highlightStyles = dict()
-	highlightStyles["colour_primary_guide"]=(colour_primary_guide,multiplyColour(0.7,colour_primary_guide),1)
-	highlightStyles["colour_primary_passenger"]=(colour_primary_passenger,multiplyColour(0.7,colour_primary_passenger),1)
-	highlightStyles["colour_secondary_guide"]=(colour_secondary_guide,multiplyColour(0.7,colour_secondary_guide),1)
-	highlightStyles["colour_secondary_passenger"]=(colour_secondary_passenger,multiplyColour(0.7,colour_secondary_passenger),1)
-	return highlightStyles
+	colours = dict()
+	colours["colour_primary_guide"]=(colour_primary_guide,multiplyColour(0.7,colour_primary_guide),1)
+	colours["colour_primary_passenger"]=(colour_primary_passenger,multiplyColour(0.7,colour_primary_passenger),1)
+	colours["colour_secondary_guide"]=(colour_secondary_guide,multiplyColour(0.7,colour_secondary_guide),1)
+	colours["colour_secondary_passenger"]=(colour_secondary_passenger,multiplyColour(0.7,colour_secondary_passenger),1)
+	return colours
 
 def getWantedgraphs(main):
 	wantedgraphs = list()	#Graphs to generate
-	
-	# ------------------ colours ------------------------
-	highlightStyles = getColours(main)	#TODO update/unify this in loadGraphs with cols and styles
 	
 	hideLL = main.PM.get("RNAival-hide_Labels_Legends")
 	yAxisScale = main.PM.get("dsP-_yaxis")
@@ -48,7 +44,6 @@ def getWantedgraphs(main):
 			graphDef["maxL"] = int(main.PM.get("dsP-lenDist_maxLen"))
 			graphDef["xlab"] = main.PM.get("dsP-lenDist_xLab")
 			graphDef["ylab"] = main.PM.get("dsP-lenDist_yLab")
-			graphDef["cols"] = [highlightStyles["colour_primary_guide"][0],highlightStyles["colour_primary_passenger"][0]]
 			graphDef["percent"] = False
 			wantedgraphs.append(graphDef)
 		
@@ -59,7 +54,6 @@ def getWantedgraphs(main):
 			graphDef2["maxL"] = int(main.PM.get("dsP-lenDist_maxLen"))
 			graphDef2["xlab"] = main.PM.get("dsP-lenDist_xLab")
 			graphDef2["ylab"] = main.PM.get("dsP-lenDist_yLabPercent")
-			graphDef2["cols"] = [highlightStyles["colour_primary_guide"][0],highlightStyles["colour_primary_passenger"][0]]
 			graphDef2["percent"] = True
 			wantedgraphs.append(graphDef2)		#This does work
 	
@@ -70,28 +64,11 @@ def getWantedgraphs(main):
 			graphDef[0]="annotCount"
 			graphDef["xlab"] = main.PM.get("dsP-annotCount_xLab")
 			graphDef["ylab"] = main.PM.get("dsP-annotCount_yLab")
-			graphDef["cols"] = [
-						highlightStyles["colour_primary_guide"][0],
-						highlightStyles["colour_primary_passenger"][0],
-						highlightStyles["colour_secondary_guide"][0],
-						highlightStyles["colour_secondary_passenger"][0]
-						]
-			graphDef["percent"] = False
+			graphDef["order"] = main.PM.get("dsP-annotCount_order")
+			graphDef["orientation"] = main.PM.get("dsP-annotCount_orientation")
+			graphDef["verticalAnnot"] = main.PM.get("dsP-annotCount_verticalAnnotations")
+			graphDef["verticalBuffer"] = main.PM.get("dsP-annotCount_extraVertical")
 			wantedgraphs.append(graphDef)
-		
-		if doYAaxisPercent:
-			graphDef2=dict()
-			graphDef2[0]="annotCount"
-			graphDef2["cols"] = [
-						highlightStyles["colour_primary_guide"][0],
-						highlightStyles["colour_primary_passenger"][0],
-						highlightStyles["colour_secondary_guide"][0],
-						highlightStyles["colour_secondary_passenger"][0]
-						]
-			graphDef2["xlab"] = main.PM.get("dsP-annotCount_xLab")
-			graphDef2["ylab"] = main.PM.get("dsP-annotCount_yLabPercent")
-			graphDef2["percent"] = True
-			wantedgraphs.append(graphDef2)
 	
 	# ------------------- single-length startPos -------------------
 	if main.PM.get("dsP-startPos__doGraph"):
@@ -102,12 +79,6 @@ def getWantedgraphs(main):
 				graphDef["xlab"] = main.PM.get("dsP-startPos_xLab")
 				graphDef["ylab"] = main.PM.get("dsP-startPos_yLab")
 				graphDef["targetlen"] = lenStr
-				graphDef["cols"] = [
-							highlightStyles["colour_primary_guide"][0],
-							highlightStyles["colour_primary_passenger"][0],
-							highlightStyles["colour_secondary_guide"][0],
-							highlightStyles["colour_secondary_passenger"][0]
-							]
 				graphDef["percent"] = False
 				wantedgraphs.append(graphDef)
 			
@@ -116,12 +87,6 @@ def getWantedgraphs(main):
 				graphDef2[0]="startPos"
 				graphDef2["xlab"] = main.PM.get("dsP-startPos_xLab")
 				graphDef2["targetlen"] = lenStr
-				graphDef2["cols"] = [
-							highlightStyles["colour_primary_guide"][0],
-							highlightStyles["colour_primary_passenger"][0],
-							highlightStyles["colour_secondary_guide"][0],
-							highlightStyles["colour_secondary_passenger"][0]
-							]
 				graphDef2["ylab"] = main.PM.get("dsP-startPos_yLabPercent")
 				graphDef2["percent"] = True
 				wantedgraphs.append(graphDef2)
@@ -134,12 +99,6 @@ def getWantedgraphs(main):
 			graphDef["xlab"] = main.PM.get("dsP-singleCov_xLab")
 			graphDef["ylab"] = main.PM.get("dsP-singleCov_yLab")
 			graphDef["targetlen"] = lenStr
-			graphDef["cols"] = [
-						highlightStyles["colour_primary_guide"][0],
-						highlightStyles["colour_primary_passenger"][0],
-						highlightStyles["colour_secondary_guide"][0],
-						highlightStyles["colour_secondary_passenger"][0]
-						]
 			wantedgraphs.append(graphDef)
 			
 	# ------------------- multi-length Coverage -------------------
@@ -199,14 +158,12 @@ def loadData(main,writeTableOutput=False):
 	selectedLibIDs = [libID for libID,lib in main.IM.getLibraries().items() if moduleID in lib.evalTypes]
 	#print(f"Selected Libraries:\n{selectedLibIDs}")
 	
-	highlightStyles=getColours(main)
-	
 	tableParams=main.PM.getDict(tag="dsP-tables")
 	if writeTableOutput:	#when pipelineRun, always write tables and load in GUI
 		for key in tableParams.keys():
 			tableParams[key]=True
 	
-	return loadDataIntoGUI(main,wantedgraphs,selectedLibIDs,highlightStyles=highlightStyles,tableParams=tableParams)
+	return loadDataIntoGUI(main,wantedgraphs,selectedLibIDs,colours=getColours(main),tableParams=tableParams)
 
 def deleteLenCovColPair(main,index):
 	main.dsP_multiCovPairListWidgets[index][0].destroy()
@@ -226,8 +183,8 @@ def addLenCovColPair(main, length, colour=None):
 		f"Colour for multi-coverage length {length} needs to be a valid hexadecimal colour!","Colour for coverage",tag="dsP-multiCoverage-tmp")
 	if not colour is None:colVar.set(str(colour))
 	
-	ThemedEntry(pairFrame,textvariable=lenVar).grid(column=0,row=0,sticky="ew",padx=main.frameBorderSize,pady=main.frameBorderSize)
-	ThemedEntry(pairFrame,textvariable=colVar).grid(column=1,row=0,sticky="ew",padx=main.frameBorderSize,pady=main.frameBorderSize)
+	main.styleman.getStyledEntry_mono(pairFrame,textvariable=lenVar).grid(column=0,row=0,sticky="ew",padx=main.frameBorderSize,pady=main.frameBorderSize)
+	main.styleman.getStyledEntry_mono(pairFrame,textvariable=colVar).grid(column=1,row=0,sticky="ew",padx=main.frameBorderSize,pady=main.frameBorderSize)
 	ThemedButton(pairFrame,image=main.xImage,command = lambda main=main,i = pairID: deleteLenCovColPair(main,i),style="Exit.TButton").grid(column=3,row=0,sticky="ew")
 	
 	pairFrame.columnconfigure(0,weight=1,uniform="fred")
@@ -286,20 +243,20 @@ def add_dsP_eval_GUI(main):
 	lcountTotalFrame.pack(fill="both",pady=(0,main.frameBorderSize*2))
 	
 	ThemedLabel(lcountOptionsFrame,text="Minimum length",anchor="w").grid(column=0,row=0,sticky="w",padx=main.frameBorderSize,pady=(main.frameBorderSize,0))
-	ThemedEntry(lcountOptionsFrame,textvariable=main.PM.add("dsP-lenDist_minLen","int",15,
+	main.styleman.getStyledEntry_mono(lcountOptionsFrame,textvariable=main.PM.add("dsP-lenDist_minLen","int",15,
 		"Minimum length needs to be an integer!","Minimum length of reads to display",tag="dsP-lenDist")).grid(
 			column=1,row=0,sticky="e",padx=main.frameBorderSize,pady=(main.frameBorderSize,0))
 	ThemedLabel(lcountOptionsFrame,text="Maximum length",anchor="w").grid(column=0,row=1,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(lcountOptionsFrame,textvariable=main.PM.add("dsP-lenDist_maxLen","int",30,
+	main.styleman.getStyledEntry_mono(lcountOptionsFrame,textvariable=main.PM.add("dsP-lenDist_maxLen","int",30,
 		"Maximum length needs to be an integer!","Maximum length of reads to display",tag="dsP-lenDist")).grid(column=1,row=1,sticky="e",padx=main.frameBorderSize)
 	ThemedLabel(lcountOptionsFrame,text="X-label",anchor="w").grid(column=0,row=2,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(lcountOptionsFrame,textvariable=main.PM.add("dsP-lenDist_xLab","text","Read length (nt)",
+	main.styleman.getStyledEntry(lcountOptionsFrame,textvariable=main.PM.add("dsP-lenDist_xLab","text","Read length (nt)",
 		"Free Text","X-Label",tag="dsP-lenDist")).grid(column=1,row=2,sticky="ew",padx=main.frameBorderSize)
 	ThemedLabel(lcountOptionsFrame,text="Y-label abundance",anchor="w").grid(column=0,row=3,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(lcountOptionsFrame,textvariable=main.PM.add("dsP-lenDist_yLab","text","Abundance",
+	main.styleman.getStyledEntry(lcountOptionsFrame,textvariable=main.PM.add("dsP-lenDist_yLab","text","Abundance",
 		"Free Text","Y-Label for abundance",tag="dsP-lenDist")).grid(column=1,row=3,sticky="ew",padx=main.frameBorderSize)
 	ThemedLabel(lcountOptionsFrame,text="Y-label percent",anchor="w").grid(column=0,row=4,sticky="w",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
-	ThemedEntry(lcountOptionsFrame,textvariable=main.PM.add("dsP-lenDist_yLabPercent","text","Percent of all reads",
+	main.styleman.getStyledEntry(lcountOptionsFrame,textvariable=main.PM.add("dsP-lenDist_yLabPercent","text","Percent of all reads",
 		"Free Text","Y-Label for percent",tag="dsP-lenDist")).grid(column=1,row=4,sticky="ew",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
 	
 	lcountOptionsFrame.columnconfigure(0,weight=1,uniform="fred")
@@ -317,15 +274,28 @@ def add_dsP_eval_GUI(main):
 		main,graphSettingsColumn_1,"Abundance of annotated RNAs",toggleVar=wantLendistGraphVar)
 	esiCountGraphTotalFrame.pack(fill="both",pady=(0,main.frameBorderSize*2))
 	
-	ThemedLabel(esiCountGraphOptionsFrame,text="X-label",anchor="w").grid(column=0,row=0,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(esiCountGraphOptionsFrame,textvariable=main.PM.add("dsP-annotCount_xLab","text","esiRNAs",
-		"Free Text","X-Label",tag="dsP-annotCount")).grid(column=1,row=0,sticky="ew",padx=main.frameBorderSize)
+	ThemedLabel(esiCountGraphOptionsFrame,text="X-label",anchor="w").grid(column=0,row=0,sticky="w",padx=main.frameBorderSize)	#(leave empty for no label)
+	main.styleman.getStyledEntry(esiCountGraphOptionsFrame,textvariable=main.PM.add("dsP-annotCount_xLab","text","",
+		"Free Text","X-Label",tag="dsP-annotCount"),font=main.entryFont).grid(column=1,row=0,sticky="ew",padx=main.frameBorderSize)
 	ThemedLabel(esiCountGraphOptionsFrame,text="Y-label abundance",anchor="w").grid(column=0,row=1,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(esiCountGraphOptionsFrame,textvariable=main.PM.add("dsP-annotCount_yLab","text","Abundance",
-		"Free Text","Y-Label for Abundance",tag="dsP-annotCount")).grid(column=1,row=1,sticky="ew",padx=main.frameBorderSize)
-	ThemedLabel(esiCountGraphOptionsFrame,text="Y-label percent",anchor="w").grid(column=0,row=2,sticky="w",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
-	ThemedEntry(esiCountGraphOptionsFrame,textvariable=main.PM.add("dsP-annotCount_yLabPercent","text","Percent of 21nt reads",
-		"Free Text","Y-Label for percent",tag="dsP-annotCount")).grid(column=1,row=2,sticky="ew",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
+	main.styleman.getStyledEntry(esiCountGraphOptionsFrame,textvariable=main.PM.add("dsP-annotCount_yLab","text","Abundance",
+		"Free Text","Y-Label for Abundance",tag="dsP-annotCount"),font=main.entryFont).grid(column=1,row=1,sticky="ew",padx=main.frameBorderSize)
+	dsP_annotationOrderOptions = ["Position on RNA","Alphabetically"]
+	ThemedLabel(esiCountGraphOptionsFrame,text="Order of annotations",anchor="w").grid(column=0,row=2,sticky="w",padx=main.frameBorderSize)
+	main.styleman.addDropdown(esiCountGraphOptionsFrame,main.PM.add("dsP-annotCount_order","text","Position on RNA","Dropdown text select",
+		"Order of annotations",tag="dsP-annotCount"),dsP_annotationOrderOptions).grid(column=1,row=2,sticky="ew",padx=main.frameBorderSize)
+	dsP_annotationOrientationOptions = ["Strand-dependent","Main-on-top"]
+	ThemedLabel(esiCountGraphOptionsFrame,text="Orientation",anchor="w").grid(column=0,row=3,sticky="w",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
+	main.styleman.addDropdown(esiCountGraphOptionsFrame,main.PM.add("dsP-annotCount_orientation","text","Strand-dependent","Dropdown text select",
+		"Orientation of annotations in graph",tag="dsP-annotCount"),dsP_annotationOrientationOptions).grid(
+			column=1,row=3,sticky="ew",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
+	#vertical annotation x-labels
+	ThemedLabel(esiCountGraphOptionsFrame,text="Vertical annotations",anchor="w").grid(column=0,row=4,sticky="w",padx=main.frameBorderSize)
+	createTogglebutton(main,esiCountGraphOptionsFrame,main.PM.add("dsP-annotCount_verticalAnnotations","bool",False,
+		"","",tag="dsP-annotCount")).grid(column=1,row=4,sticky="e")
+	ThemedLabel(esiCountGraphOptionsFrame,text="Extra vertical space",anchor="w").grid(column=0,row=5,sticky="w",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
+	main.styleman.getStyledEntry_mono(esiCountGraphOptionsFrame,textvariable=main.PM.add("dsP-annotCount_extraVertical","int","200","Integer",
+		"Extra vertical space for vertical annotation x-labels",tag="dsP-annotCount")).grid(column=1,row=5,sticky="ew",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
 	
 	esiCountGraphOptionsFrame.columnconfigure(0,weight=1,uniform="fred")
 	esiCountGraphOptionsFrame.columnconfigure(1,weight=1,uniform="fred")
@@ -333,6 +303,9 @@ def add_dsP_eval_GUI(main):
 	esiCountGraphOptionsFrame.rowconfigure(0,weight=0)
 	esiCountGraphOptionsFrame.rowconfigure(1,weight=0)
 	esiCountGraphOptionsFrame.rowconfigure(2,weight=0)
+	esiCountGraphOptionsFrame.rowconfigure(3,weight=0)
+	esiCountGraphOptionsFrame.rowconfigure(4,weight=0)
+	esiCountGraphOptionsFrame.rowconfigure(5,weight=0)
 	
 	
 	# ------------------- single-length startPos -------------------
@@ -342,17 +315,17 @@ def add_dsP_eval_GUI(main):
 	startPosTotalFrame.pack(fill="both",pady=(0,main.frameBorderSize*2))
 	
 	ThemedLabel(startPosOptionsFrame,text="Lengths (comma separated)",anchor="w").grid(column=0,row=0,columnspan=2,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(startPosOptionsFrame,textvariable=main.PM.add("dsP-startPos_lengths","intList","21",
+	main.styleman.getStyledEntry_mono(startPosOptionsFrame,textvariable=main.PM.add("dsP-startPos_lengths","intList","21",
 		"Startpos-lengths needs to be a comma separeted list of to be integers!","Comma separated list of lengths to dispaly",tag="dsP-startPos")).grid(
 			column=1,row=0,sticky="ew",padx=main.frameBorderSize)
 	ThemedLabel(startPosOptionsFrame,text="X-label",anchor="w").grid(column=0,row=1,columnspan=2,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(startPosOptionsFrame,textvariable=main.PM.add("dsP-startPos_xLab","text","5\' position of read",
+	main.styleman.getStyledEntry(startPosOptionsFrame,textvariable=main.PM.add("dsP-startPos_xLab","text","5\' position of read",
 		"Free Text","X-Label",tag="dsP-startPos")).grid(column=1,row=1,sticky="ew",padx=main.frameBorderSize)
 	ThemedLabel(startPosOptionsFrame,text="Y-label abundance",anchor="w").grid(column=0,row=2,columnspan=2,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(startPosOptionsFrame,textvariable=main.PM.add("dsP-startPos_yLab","text","Abundance",
+	main.styleman.getStyledEntry(startPosOptionsFrame,textvariable=main.PM.add("dsP-startPos_yLab","text","Abundance",
 		"Free Text","Y-Label for Abundance",tag="dsP-startPos")).grid(column=1,row=2,sticky="ew",padx=main.frameBorderSize)
 	ThemedLabel(startPosOptionsFrame,text="Y-label percent",anchor="w").grid(column=0,row=3,columnspan=2,sticky="w",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
-	ThemedEntry(startPosOptionsFrame,textvariable=main.PM.add("dsP-startPos_yLabPercent","text","Percent of 21nt reads",
+	main.styleman.getStyledEntry(startPosOptionsFrame,textvariable=main.PM.add("dsP-startPos_yLabPercent","text","Percent of 21nt reads",
 		"Free Text","Y-Label for percent",tag="dsP-startPos")).grid(column=1,row=3,sticky="ew",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
 	
 	startPosOptionsFrame.columnconfigure(0,weight=1,uniform="fred")
@@ -370,14 +343,14 @@ def add_dsP_eval_GUI(main):
 	coverageLenTotalFrame.pack(fill="both",pady=(0,main.frameBorderSize*2))
 	
 	ThemedLabel(coverageLenOptionsFrame,text="Lengths (comma separated)",anchor="w").grid(column=0,row=0,columnspan=2,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(coverageLenOptionsFrame,textvariable=main.PM.add("dsP-singleCov_lengths","intList","21",
+	main.styleman.getStyledEntry_mono(coverageLenOptionsFrame,textvariable=main.PM.add("dsP-singleCov_lengths","intList","21",
 		"Coverage-lengths needs to be a comma separeted list of to be integers!","Comma separated list of lengths to dispaly",tag="dsP-singleCoverage")).grid(
 			column=1,row=0,sticky="ew",padx=main.frameBorderSize)
 	ThemedLabel(coverageLenOptionsFrame,text="X-label",anchor="w").grid(column=0,row=1,columnspan=2,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(coverageLenOptionsFrame,textvariable=main.PM.add("dsP-singleCov_xLab","text","Position",
+	main.styleman.getStyledEntry(coverageLenOptionsFrame,textvariable=main.PM.add("dsP-singleCov_xLab","text","Position",
 		"Free Text","X-Label",tag="dsP-singleCoverage")).grid(column=1,row=1,sticky="ew",padx=main.frameBorderSize)
 	ThemedLabel(coverageLenOptionsFrame,text="Y-label",anchor="w").grid(column=0,row=2,columnspan=2,sticky="w",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
-	ThemedEntry(coverageLenOptionsFrame,textvariable=main.PM.add("dsP-singleCov_yLab","text","Coverage",
+	main.styleman.getStyledEntry(coverageLenOptionsFrame,textvariable=main.PM.add("dsP-singleCov_yLab","text","Coverage",
 		"Free Text","Y-Label",tag="dsP-singleCoverage")).grid(column=1,row=2,sticky="ew",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
 	
 	coverageLenOptionsFrame.columnconfigure(0,weight=1,uniform="fred")
@@ -394,10 +367,10 @@ def add_dsP_eval_GUI(main):
 	coverageMultiTotalFrame.pack(fill="both",expand=True)
 	
 	ThemedLabel(coverageMultiOptionsFrame,text="X-label",anchor="w").grid(column=0,row=0,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(coverageMultiOptionsFrame,textvariable=main.PM.add("dsP-multiCov_xLab","text","Position",
+	main.styleman.getStyledEntry(coverageMultiOptionsFrame,textvariable=main.PM.add("dsP-multiCov_xLab","text","Position",
 		"Free Text","X-Label",tag="dsP-multiCoverage")).grid(column=1,row=0,sticky="ew",padx=main.frameBorderSize)
 	ThemedLabel(coverageMultiOptionsFrame,text="Y-label",anchor="w").grid(column=0,row=1,sticky="w",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
-	ThemedEntry(coverageMultiOptionsFrame,textvariable=main.PM.add("dsP-multiCov_yLab","text","Coverage",
+	main.styleman.getStyledEntry(coverageMultiOptionsFrame,textvariable=main.PM.add("dsP-multiCov_yLab","text","Coverage",
 		"Free Text","Y-Label",tag="dsP-multiCoverage")).grid(column=1,row=1,sticky="ew",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
 	
 	pairDescFrame = ThemedFrame(coverageMultiOptionsFrame,style="wBorder.TFrame")
@@ -437,25 +410,25 @@ def add_dsP_eval_GUI(main):
 	createTogglebutton(main,heatmapOptionsFrame,main.PM.add("dsP-heatmap_highlightEsiRNABool","bool",True,
 		"","",tag="dsP-heatmap")).grid(column=1,row=0,sticky="e")
 	ThemedLabel(heatmapOptionsFrame,text="Highlight other phase",anchor="w").grid(column=0,row=1,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(heatmapOptionsFrame,textvariable=main.PM.add("dsP-heatmap_highlightFrames","intList","",
+	main.styleman.getStyledEntry_mono(heatmapOptionsFrame,textvariable=main.PM.add("dsP-heatmap_highlightFrames","intList","",
 		"heatmapHighlightFrames needs to be a comma separeted list of to be integers!","Comma separated list of frames to highlight",tag="dsP-heatmap")).grid(
 			column=1,row=1,sticky="e",padx=main.frameBorderSize)	
 	ThemedLabel(heatmapOptionsFrame,text="Minimum length",anchor="w").grid(column=0,row=2,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(heatmapOptionsFrame,textvariable=main.PM.add("dsP-heatmap_minLen","int",15,
+	main.styleman.getStyledEntry_mono(heatmapOptionsFrame,textvariable=main.PM.add("dsP-heatmap_minLen","int",15,
 		"Minimum length needs to be an integer!","Minimum length of reads to display",tag="dsP-heatmap")).grid(column=1,row=2,sticky="e",padx=main.frameBorderSize)
 	ThemedLabel(heatmapOptionsFrame,text="Maximum length",anchor="w").grid(column=0,row=3,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(heatmapOptionsFrame,textvariable=main.PM.add("dsP-heatmap_maxLen","int",30,
+	main.styleman.getStyledEntry_mono(heatmapOptionsFrame,textvariable=main.PM.add("dsP-heatmap_maxLen","int",30,
 		"Maximum length needs to be an integer!","Maximum length of reads to display",tag="dsP-heatmap")).grid(column=1,row=3,sticky="e",padx=main.frameBorderSize)
 	#TODO colourscale function
 	ThemedLabel(heatmapOptionsFrame,text="Colourscale midpoint percentile",anchor="w").grid(column=0,row=4,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(heatmapOptionsFrame,textvariable=main.PM.add("dsP-heatmap_middlePercentile","int",95,
+	main.styleman.getStyledEntry_mono(heatmapOptionsFrame,textvariable=main.PM.add("dsP-heatmap_middlePercentile","int",95,
 		"Percentile needs to be an integer!","Percentile for the colouring function",tag="dsP-heatmap")).grid(column=1,row=4,sticky="e",padx=main.frameBorderSize)
 		
 	ThemedLabel(heatmapOptionsFrame,text="X-label",anchor="w").grid(column=0,row=5,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(heatmapOptionsFrame,textvariable=main.PM.add("dsP-heatmap_xLab","text","5\' Position of read",
+	main.styleman.getStyledEntry(heatmapOptionsFrame,textvariable=main.PM.add("dsP-heatmap_xLab","text","5\' Position of read",
 		"Free Text","X-Label",tag="dsP-heatmap")).grid(column=1,row=5,sticky="ew",padx=main.frameBorderSize)
 	ThemedLabel(heatmapOptionsFrame,text="Y-label",anchor="w").grid(column=0,row=6,sticky="w",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
-	ThemedEntry(heatmapOptionsFrame,textvariable=main.PM.add("dsP-heatmap_yLab","text","Read length (nt)",
+	main.styleman.getStyledEntry(heatmapOptionsFrame,textvariable=main.PM.add("dsP-heatmap_yLab","text","Read length (nt)",
 		"Free Text","Y-Label",tag="dsP-heatmap")).grid(column=1,row=6,sticky="ew",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
 	
 	heatmapOptionsFrame.columnconfigure(0,weight=1,uniform="fred")
@@ -500,16 +473,19 @@ def add_dsP_eval_GUI(main):
 	ThemedLabel(colourOptionsFrame,text="Annotation colours",anchor="w",style="Medium.TLabel").grid(column=0,row=0,columnspan=2,sticky="w",padx=main.frameBorderSize)
 	
 	ThemedLabel(colourOptionsFrame,text="Primary guide strand colour",anchor="w").grid(column=0,row=1,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(colourOptionsFrame,textvariable=main.PM.add("dsP-_colour_primary_guide","colour","#44aaff",
-		"colour_primary_guide colour needs to be a valid hexadecimal colour!","Colour for colour_primary_guide",tag="dsP-general")).grid(column=1,row=1,sticky="e",padx=main.frameBorderSize)
+	main.styleman.getStyledEntry_mono(colourOptionsFrame,textvariable=main.PM.add("dsP-_colour_primary_guide","colour","#44aaff",
+		"colour_primary_guide colour needs to be a valid hexadecimal colour!","Colour for colour_primary_guide",tag="dsP-general")).grid(
+			column=1,row=1,sticky="e",padx=main.frameBorderSize)
 	ThemedLabel(colourOptionsFrame,text="Primary passenger strand colour",anchor="w").grid(column=0,row=2,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(colourOptionsFrame,textvariable=main.PM.add("dsP-_colour_primary_passenger","colour","#3355cc",
-		"colour_primary_passenger colour needs to be a valid hexadecimal colour!","Colour for colour_primary_passenger",tag="dsP-general")).grid(column=1,row=2,sticky="e",padx=main.frameBorderSize)
+	main.styleman.getStyledEntry_mono(colourOptionsFrame,textvariable=main.PM.add("dsP-_colour_primary_passenger","colour","#3355cc",
+		"colour_primary_passenger colour needs to be a valid hexadecimal colour!","Colour for colour_primary_passenger",tag="dsP-general")).grid(
+			column=1,row=2,sticky="e",padx=main.frameBorderSize)
 	ThemedLabel(colourOptionsFrame,text="Secondary guide strand colour",anchor="w").grid(column=0,row=3,sticky="w",padx=main.frameBorderSize)
-	ThemedEntry(colourOptionsFrame,textvariable=main.PM.add("dsP-_colour_secondary_guide","colour","#88ff88",
-		"colour_secondary_guide colour needs to be a valid hexadecimal colour!","Colour for colour_secondary_guide",tag="dsP-general")).grid(column=1,row=3,sticky="e",padx=main.frameBorderSize)
+	main.styleman.getStyledEntry_mono(colourOptionsFrame,textvariable=main.PM.add("dsP-_colour_secondary_guide","colour","#88ff88",
+		"colour_secondary_guide colour needs to be a valid hexadecimal colour!","Colour for colour_secondary_guide",tag="dsP-general")).grid(
+			column=1,row=3,sticky="e",padx=main.frameBorderSize)
 	ThemedLabel(colourOptionsFrame,text="Secondary passenger strand colour",anchor="w").grid(column=0,row=4,sticky="w",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
-	ThemedEntry(colourOptionsFrame,textvariable=main.PM.add("dsP-_colour_secondary_passenger","colour","#22aa22",
+	main.styleman.getStyledEntry_mono(colourOptionsFrame,textvariable=main.PM.add("dsP-_colour_secondary_passenger","colour","#22aa22",
 		"colour_secondary_passenger colour needs to be a valid hexadecimal colour!","Colour for colour_secondary_passenger",tag="dsP-general")).grid(
 			column=1,row=4,sticky="e",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
 	
@@ -542,10 +518,10 @@ def add_dsP_eval_GUI(main):
 		"boolerror","Write RNA degradation stats on reaload; whenever graphs are loaded into the GUI; only done during pipeline runs by default",
 		tag="dsP-tables")).grid(column=2,row=4,sticky="e")
 	ThemedLabel(dsP_tableSettings,text="RNA lengths to investigate",anchor="w").grid(column=0,row=5,sticky="ew",padx=main.frameBorderSize)
-	ThemedEntry(dsP_tableSettings,textvariable=main.PM.add("dsP-RNADegrade_min","int",15,
+	main.styleman.getStyledEntry_mono(dsP_tableSettings,textvariable=main.PM.add("dsP-RNADegrade_min","int",15,
 		"RNADegrade_min needs to be an integer!","Minimum length for RNA degradation analysis",tag="dsP-tables")).grid(
 			column=1,row=5,sticky="e",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
-	ThemedEntry(dsP_tableSettings,textvariable=main.PM.add("dsP-RNADegrade_max","int",27,
+	main.styleman.getStyledEntry_mono(dsP_tableSettings,textvariable=main.PM.add("dsP-RNADegrade_max","int",27,
 		"RNADegrade_max needs to be an integer!","Maximum length for RNA degradation analysis",tag="dsP-tables")).grid(
 			column=2,row=5,sticky="e",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
 	

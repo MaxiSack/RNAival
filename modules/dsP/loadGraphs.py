@@ -1,16 +1,18 @@
 
+from iostuff.seqFiles import getAnnotationOrder_onTarget,getAnnotationOrder_alphabetically
+
 from graphs.Combograph import Combograph
 from .static import moduleID
 
-def addGraph_LenDist(main,graphDef,libIDs,db,highlightStyles=None):
+def addGraph_LenDist(main,graphDef,libIDs,db,colours=None):
 	doPercent=graphDef["percent"]
 	graphList = list()
-	highlighting = [dict(),dict()]
+	positionalColouring = [dict(),dict()]
 	minL=graphDef["minL"]
 	maxL=graphDef["maxL"]
-	for length in range(minL,maxL+1):	#Highlighting queries the xvalue, not index!
-		highlighting[0][length]="colour_primary_guide"
-		highlighting[1][length]="colour_primary_passenger"
+	for length in range(minL,maxL+1):	#colouring queries the xvalue, not index!
+		positionalColouring[0][length]="colour_primary_guide"
+		positionalColouring[1][length]="colour_primary_passenger"
 	
 	for libID in libIDs:
 		countList = list()
@@ -33,94 +35,82 @@ def addGraph_LenDist(main,graphDef,libIDs,db,highlightStyles=None):
 		legend=None
 	else:
 		legendLabels = ["forward","reverse"]
-		cols = graphDef["cols"]
+		cols = [colours["colour_primary_guide"][0],colours["colour_primary_passenger"][0]]
 		legend=("Strand:",[(cols[i],label) for i,label in enumerate(legendLabels)])
 	
 	graphKey = f"Length-Distribution"+("_percent" if doPercent else "")		#Used for dictionary key and filename
 	graphTitle = f"Length-Distribution"								#used as GUI and SVG graph title
 	tabName = f"Length-Distribution"+(" (percent)" if doPercent else "")		#Used as tab name
 	graph = Combograph(main,graphTitle,graphDef["mainTargetSeqID"]+"_"+graphDef["psname"]+"_"+moduleID,graphType="BAR2",
-		legend=legend,positionalColouring=highlighting,styles=highlightStyles,xlab=graphDef["xlab"],ylab=graphDef["ylab"],
+		legend=legend,positionalColouring=positionalColouring,styles=colours,xlab=graphDef["xlab"],ylab=graphDef["ylab"],
 		fileName=graphKey,tabName=tabName)
 	graph.addData(graphList,globalYScale=graphDef["globalYScale"])
 	graph.bundleID=graphDef["bundleID"]
 	graph.psname=graphDef["psname"]
 	main.comboGraphs[graphKey+graphDef["bundleID"]+graphDef["psname"]] = graph
 
-def readAnnotation(annotation):	#TODO what if anntoation not "nice" or even correct?
-	highlighting = [dict(),dict()]	#dict of position -> style; for both strands
-	xLabels = dict()	#pos -> string #pseudo1_gs, si297_gs, si350_ps
-	if not annotation is None:
-		for strand,entrylist in enumerate(annotation):
-			i=1
-			#start,length,class,id,ps/gs,label
-			for feature in sorted(entrylist):
-				if "pseudo" in feature[3]:
-					if feature[4] == "Guide":
-						highlighting[strand][i]="colour_secondary_guide"
-						xLabels[i]=feature[3]
-					elif feature[4] == "Passenger":
-						highlighting[strand][i]="colour_secondary_passenger"
-					i+=1
-				else:
-					if feature[4] == "Guide":
-						highlighting[strand][i]="colour_primary_guide"
-						xLabels[i]=feature[3]
-						i+=1
-					elif feature[4] == "Passenger":
-						highlighting[strand][i]="colour_primary_passenger"
-						i+=1
-	#print(highlighting)
-	return highlighting,xLabels
-
-def addGraph_annotCount(main,graphDef,libIDs,db,siRNAPos,annotation=None,highlightStyles=None):
-	if len(siRNAPos[0])==0:
+def addGraph_annotCount(main,graphDef,libIDs,db,annotation,colours=None):
+	if len(annotation.keys())==0:
 		main.writeWarning("Graph RNA annotation counts was selected, but the embl contains no annotation.")
 		return
+	annotationOrder = list()
+	if graphDef["order"]=="Position on RNA":
+		annotationOrder = getAnnotationOrder_onTarget(annotation)
+	elif graphDef["order"]=="Alphabetically":
+		annotationOrder = getAnnotationOrder_alphabetically(annotation)
+	else:
+		print(f"[dsP] Error: undefined annotation order!")
+		return
 	
-	doPercent=graphDef["percent"]
-	
-	highlighting,xLabels = readAnnotation(annotation)
-	
-	graphList = list()
-	for libID in libIDs:
-		#[{3: 21, 24: 21, 45: 21, 66: 21, 89: 21, 110: 21, 131: 21, 152: 21}, {21: 21, 42: 21, 63: 21, 84: 21, 107: 21, 128: 21, 149: 21, 170: 21}]
-
-		total21=0
-		countList = [[0,0,0] for i in range(len(siRNAPos[0]))]
-		#need to assign gs and ps and also differentiate them!; also pseudo, need full ID
-		for i,((spos,slen),(apos,alen)) in enumerate(zip(sorted(siRNAPos[0].items()),sorted(siRNAPos[1].items()))):
-			countList[i][0]=i+1
-			countList[i][1]=db.getReadCount(libID,0,slen,spos)
-			countList[i][2]=db.getReadCount(libID,1,alen,apos-alen+1)
+	strandDependend = True
+	if graphDef["orientation"] =="Strand-dependent":
+		strandDependend = True
+	elif graphDef["orientation"] =="Main-on-top":
+		strandDependend = False
+	else:
+		print(f"[dsP] Error: undefined annotation orientation!")
+		pass
 		
-		targetLen=21	#TODO add parameter
-		for spos in range(1,db.seqLen+1):
-			total21+=db.getReadCount(libID,0,targetLen,spos)+db.getReadCount(libID,1,targetLen,spos-targetLen+1)
-		if doPercent:
-			total21=max(1,total21)
-			for point in countList:
-				point[1] = point[1]/total21*100.0
-				point[2] = point[2]/total21*100.0
-		if len(countList)>0:
-			graphList.append((libID,countList))
-		else:
-			print("ERROR, no counts ???")
-		#print(countList)
+	graphList = list()
+	xLabels = dict()
+	positionalColouring = [dict(),dict()]	#dict of position -> style	#not directly colour, so that its GUI independent
+	for libID in libIDs:
+		
+		countList = [[0,0,0] for i in range(len(annotation.keys()))]
+		for i,annotID in enumerate(annotationOrder):
+			countList[i][0] = i+1
+			for j in [0,1]:
+				feature = annotation[annotID][j]
+				if feature is None:continue
+				strandIndex = feature["STRAND"] if strandDependend else j
+				countList[i][strandIndex+1] = db.getReadCount(libID,feature["STRAND"],feature["LENGTH"],feature["START"])
+				
+				if "pseudo" in feature["LABEL"]: col = "colour_secondary_guide" if j==0 else "colour_secondary_passenger"
+				else: col = "colour_primary_guide" if j==0 else "colour_primary_passenger"
+				positionalColouring[strandIndex][i+1]=col
+				
+				xLabels[i+1] = feature["LABEL"]
+		
+		graphList.append((libID,countList))
 	
 	if "hideLegend" in graphDef:
 		legend=None
 	else:
 		legendLabels = ["esiRNA guide strand","esiRNA passenger strand","pseudo guide strand","pseudo passenger strand"]	#TODO generalise these?
-		cols = graphDef["cols"]
+		cols = [
+			colours["colour_primary_guide"][0],
+			colours["colour_primary_passenger"][0],
+			colours["colour_secondary_guide"][0],
+			colours["colour_secondary_passenger"][0]
+			]
 		legend=("RNA:",[(col,legendLabels[i]) for i,col in enumerate(cols)])
 	
-	graphKey = f"RNA-Counts"+("_percent" if doPercent else "")	#could also be generalised to "annotated counts"
-	graphTitle = f"RNA Counts"
-	tabName = f"RNA Counts"+(" (percent)" if doPercent else "")
+	graphKey = "RNA-Counts"
+	graphTitle = "RNA Counts"
+	tabName = "RNA Counts"
 	graph = Combograph(main,graphTitle,graphDef["mainTargetSeqID"]+"_"+graphDef["psname"]+"_"+moduleID,graphType="BAR2",
-		legend=legend,positionalColouring=highlighting,styles=highlightStyles,xlab=graphDef["xlab"],ylab=graphDef["ylab"],
-		fileName=graphKey,tabName=tabName)
+		legend=legend,positionalColouring=positionalColouring,styles=colours,xlab=None if graphDef["xlab"]=="" else graphDef["xlab"],ylab=graphDef["ylab"],
+		fileName=graphKey,tabName=tabName,xMarks = None if not graphDef["verticalAnnot"] else (graphDef["verticalAnnot"],graphDef["verticalBuffer"]))
 	if len(graphList)>0:graph.addData(graphList,globalYScale=graphDef["globalYScale"])
 	
 	graph.bundleID=graphDef["bundleID"]
@@ -128,27 +118,21 @@ def addGraph_annotCount(main,graphDef,libIDs,db,siRNAPos,annotation=None,highlig
 	graph.setXLabels(xLabels,0)
 	main.comboGraphs[graphKey+graphDef["bundleID"]+graphDef["psname"]] = graph
 
-def addGraph_singleLengthCounts(main,graphDef,libIDs,db,annotation=None,highlightStyles=None):
+def addGraph_singleLengthCounts(main,graphDef,libIDs,db,annotation=None,colours=None):
 	doPercent=graphDef["percent"]
 	targetLen=graphDef["targetlen"]
 	graphList = list()
 	
-	highlighting = [dict(),dict()]	#dict of position -> style
-	if not annotation is None:
-		for strand,entrylist in enumerate(annotation):
-			#start,length,class,id,ps/gs,label
-			for feature in entrylist:
-				if feature[1]!=targetLen:continue
-				if "pseudo" in feature[3]:
-					if feature[4] == "Guide":
-						highlighting[strand][feature[0]]="colour_secondary_guide"
-					elif feature[4] == "Passenger":
-						highlighting[strand][feature[0]]="colour_secondary_passenger"
-				else:
-					if feature[4] == "Guide":
-						highlighting[strand][feature[0]]="colour_primary_guide"
-					elif feature[4] == "Passenger":
-						highlighting[strand][feature[0]]="colour_primary_passenger"
+	positionalColouring = [dict(),dict()]	#dict of position -> style	#not directly colour, so that its GUI independent
+	
+	if annotation is not None:
+		for annotationID,features in annotation.items():
+			for i in [0,1]:
+				if features[i] is None:continue
+				if features[i]["LENGTH"]!=targetLen:continue
+				if "pseudo" in features[i]["LABEL"]: col = "colour_secondary_guide" if i==0 else "colour_secondary_passenger"
+				else: col = "colour_primary_guide" if i==0 else "colour_primary_passenger"
+				positionalColouring[features[i]["STRAND"]][features[i]["START"]+((features[i]["STRAND"])*(features[i]["LENGTH"]-1))]=col
 	
 	for libID in libIDs:		
 		total21=0
@@ -167,9 +151,14 @@ def addGraph_singleLengthCounts(main,graphDef,libIDs,db,annotation=None,highligh
 	if "hideLegend" in graphDef:
 		legend=None
 	else:
-		if len(highlighting[0])+len(highlighting[0])>0:
+		if len(positionalColouring[0])+len(positionalColouring[1])>0:
 			legendLabels = ["esiRNA guide strand","esiRNA passenger strand","pseudo guide strand","pseudo passenger strand"]
-			cols = graphDef["cols"]
+			cols = [
+				colours["colour_primary_guide"][0],
+				colours["colour_primary_passenger"][0],
+				colours["colour_secondary_guide"][0],
+				colours["colour_secondary_passenger"][0]
+				]
 			legend=("Read start-position:",[(col,legendLabels[i]) for i,col in enumerate(cols)])
 		else:
 			legend=None
@@ -178,46 +167,27 @@ def addGraph_singleLengthCounts(main,graphDef,libIDs,db,annotation=None,highligh
 	graphTitle = f"Read Counts of {targetLen}-nt long reads"
 	tabName = f"Read Counts {targetLen}"+(" (percent)" if doPercent else "")
 	graph = Combograph(main,graphTitle,graphDef["mainTargetSeqID"]+"_"+graphDef["psname"]+"_"+moduleID,graphType="BAR2",
-		legend=legend,positionalColouring=highlighting,styles=highlightStyles,xlab=graphDef["xlab"],ylab=graphDef["ylab"],
+		legend=legend,positionalColouring=positionalColouring,styles=colours,xlab=graphDef["xlab"],ylab=graphDef["ylab"],
 		fileName=graphKey,tabName=tabName)
 	graph.addData(graphList,globalYScale=graphDef["globalYScale"])
 	graph.bundleID=graphDef["bundleID"]
 	graph.psname=graphDef["psname"]
 	main.comboGraphs[graphKey+graphDef["bundleID"]+graphDef["psname"]] = graph
 
-def addGraph_singleLengthCoverage(main,graphDef,libIDs,db,siRNAPos,annotation=None,highlightStyles=None):
+def addGraph_singleLengthCoverage(main,graphDef,libIDs,db,annotation=None,colours=None):
 	targetLen=graphDef["targetlen"]
 	
-	highlighting = [dict(),dict()]	#dict of position -> style
-	if not annotation is None:
-		strand=0
-		entrylist=annotation[0]
-		for feature in entrylist:
-			if feature[1]!=targetLen:continue
-			if "pseudo" in feature[3]:
-				if feature[4] == "Guide":
-					for c in range(feature[1]):highlighting[strand][feature[0]+c]="colour_secondary_guide"
-				elif feature[4] == "Passenger":
-					for c in range(feature[1]):highlighting[strand][feature[0]+c]="colour_secondary_passenger"
-			else:
-				if feature[4] == "Guide":
-					for c in range(feature[1]):highlighting[strand][feature[0]+c]="colour_primary_guide"
-				elif feature[4] == "Passenger":
-					for c in range(feature[1]):highlighting[strand][feature[0]+c]="colour_primary_passenger"
-		strand=1
-		entrylist=annotation[1]
-		for feature in entrylist:
-			if feature[1]!=targetLen:continue
-			if "pseudo" in feature[3]:
-				if feature[4] == "Guide":
-					for c in range(feature[1]):highlighting[strand][feature[0]-c]="colour_secondary_guide"
-				elif feature[4] == "Passenger":
-					for c in range(feature[1]):highlighting[strand][feature[0]-c]="colour_secondary_passenger"
-			else:
-				if feature[4] == "Guide":
-					for c in range(feature[1]):highlighting[strand][feature[0]-c]="colour_primary_guide"
-				elif feature[4] == "Passenger":
-					for c in range(feature[1]):highlighting[strand][feature[0]-c]="colour_primary_passenger"
+	positionalColouring = [dict(),dict()]	#dict of position -> style	#not directly colour, so that its GUI independent
+	annotatedPositions = [set(),set()]
+	if annotation is not None:
+		for annotationID,features in annotation.items():
+			for i in [0,1]:
+				if features[i] is None:continue
+				if features[i]["LENGTH"]!=targetLen:continue
+				annotatedPositions[features[i]["STRAND"]].add(features[i]["START"]+((features[i]["STRAND"])*(features[i]["LENGTH"]-1)))
+				if "pseudo" in features[i]["LABEL"]: col = "colour_secondary_guide" if i==0 else "colour_secondary_passenger"
+				else: col = "colour_primary_guide" if i==0 else "colour_primary_passenger"
+				for c in range(features[i]["LENGTH"]):positionalColouring[features[i]["STRAND"]][features[i]["START"]+c]=col
 	
 	graphList = list()
 	for libID in libIDs:
@@ -226,22 +196,27 @@ def addGraph_singleLengthCoverage(main,graphDef,libIDs,db,siRNAPos,annotation=No
 			senseCount = db.getReadCount(libID,0,targetLen,spos)
 			if senseCount>0:
 				for cpos in range(spos,spos+targetLen):coverage[cpos-1][3]+=senseCount
-				if spos in siRNAPos[0] and siRNAPos[0][spos]==targetLen:
+				if spos in annotatedPositions[0]:
 					for cpos in range(spos,spos+targetLen):coverage[cpos-1][1]+=senseCount
 			
 			revCount = db.getReadCount(libID,1,targetLen,spos)
 			if revCount>0:
 				for cpos in range(spos,spos+targetLen): coverage[cpos-1][4]+=revCount
-				if spos+targetLen-1 in siRNAPos[1] and siRNAPos[1][spos+targetLen-1]==targetLen:
+				if spos+targetLen-1 in annotatedPositions[1]:
 					for cpos in range(spos,spos+targetLen): coverage[cpos-1][2]+=revCount
 		graphList.append((libID,coverage))
 	
 	if "hideLegend" in graphDef:
 		legend=None
 	else:
-		if len(highlighting[0])+len(highlighting[0])>0:
+		if len(positionalColouring[0])+len(positionalColouring[1])>0:
 			legendLabels = ["esiRNA guide strand","esiRNA passenger strand","pseudo guide strand","pseudo passenger strand"]
-			cols = graphDef["cols"]
+			cols = [
+				colours["colour_primary_guide"][0],
+				colours["colour_primary_passenger"][0],
+				colours["colour_secondary_guide"][0],
+				colours["colour_secondary_passenger"][0]
+			]
 			ledDesc = [("black",str(targetLen)+"nt reads")]
 			ledDesc.extend([(col,legendLabels[i]) for i,col in enumerate(cols)])
 			legend=("Coverage:",ledDesc)
@@ -252,7 +227,7 @@ def addGraph_singleLengthCoverage(main,graphDef,libIDs,db,siRNAPos,annotation=No
 	graphTitle = f"Coverage of {targetLen}-nt long reads"
 	tabName = f"Coverage {targetLen}"
 	graph = Combograph(main,graphTitle,graphDef["mainTargetSeqID"]+"_"+graphDef["psname"]+"_"+moduleID,graphType="BAR2",
-		legend=legend,positionalColouring=highlighting,styles=highlightStyles,xlab=graphDef["xlab"],ylab=graphDef["ylab"],
+		legend=legend,positionalColouring=positionalColouring,styles=colours,xlab=graphDef["xlab"],ylab=graphDef["ylab"],
 		fileName=graphKey,tabName=tabName)
 	graph.addData(graphList,globalYScale=graphDef["globalYScale"])
 	graph.bundleID=graphDef["bundleID"]
@@ -320,7 +295,7 @@ def addGraph_coverage(main,graphDef,libIDs,db):	#Unused
 	graph.psname=graphDef["psname"]
 	main.comboGraphs[graphKey+graphDef["bundleID"]+graphDef["psname"]] = graph
 
-def addGraph_heatmap(main,graphDef,libIDs,db,annotation=None,highlightStyles=None):
+def addGraph_heatmap(main,graphDef,libIDs,db,annotation=None,colours=None):
 	
 	graphList = list()
 	highlightEsis=graphDef["highlightEsis"]
@@ -347,34 +322,34 @@ def addGraph_heatmap(main,graphDef,libIDs,db,annotation=None,highlightStyles=Non
 		heatGraph = [heatmap,lengthList,posList]
 		graphList.append((libID,heatGraph))
 	
-	#set of (pos,len)
-	highlighting = set()
-	if not annotation is None:
-		for strand,entrylist in enumerate(annotation):
-			for feature in entrylist:
-				if strand==0:
-					highlighting.add((feature[0]-1,feature[1]+maxL+1-minL-minL+1))
+	highlighting = set()	#set of (pos,len)	#heatmap doesnt use colouring and instead directly highlights/pre-selects the cells
+	#TODO could also make highlighting separate form colouring and then change the outline when highlighted...
+	#positionalColouring = ...
+	if annotation is not None:
+		for annotationID,features in annotation.items():
+			for i in [0,1]:
+				if features[i] is None:continue
+				features[i]["LENGTH"]
+				index = features[i]["START"]+((features[i]["STRAND"])*(features[i]["LENGTH"]-1))-1
+				if features[i]["STRAND"]==0:
+					highlighting.add((index,features[i]["LENGTH"]+maxL+1-minL-minL+1))
 				else:
-					highlighting.add((feature[0]-1,feature[1]-minL))
+					highlighting.add((index,features[i]["LENGTH"]-minL))
 	
 	for length in highlightFrames:
 		for i in range(0,db.seqLen,length):
 			highlighting.add((i+2,length+maxL+1-minL-minL+1))
 			highlighting.add((db.seqLen-i-3,length-minL))
 	
-	if "hideLegend" in graphDef:
-		legend=None
-	else:
-		legend=("Count:",[("#000000","0"),("#000064",">0"),("#00ffff","95th percentile"),("#ff0000","max")])	#TODO overwritten, but used to check for stuff..
-	
+	#Legend is generated from the colourscale
 	colourscale_define = [(("abs",0),(0,0,0)), (("abs",1),(0,0,100)), (("rel","percentile",midpointPercentile),(0,255,255)), (("rel","max"),(255,0,0))]
 	
 	graphKey = f"Heatmap"
 	graphTitle = f"Heatmap over all lengths and positions"
 	tabName = f"Heatmap"
 	graph = Combograph(main,graphTitle,graphDef["mainTargetSeqID"]+"_"+graphDef["psname"]+"_"+moduleID,graphType="HEAT",
-		legend=legend,positionalColouring=highlighting,styles=highlightStyles,xlab=graphDef["xlab"],ylab=graphDef["ylab"],
-		fileName=graphKey,tabName=tabName)
+		legend=None,styles=colours,xlab=graphDef["xlab"],ylab=graphDef["ylab"],
+		fileName=graphKey,tabName=tabName,preSelectedPoints=highlighting)
 	graph.bundleID=graphDef["bundleID"]
 	graph.psname=graphDef["psname"]
 	graph.addData(graphList,colourscale_define=colourscale_define)
@@ -393,21 +368,21 @@ def getGraphKey(graphDef):
 		graphKey = f"MultiCoverage_"+"".join(["l"+str(l) for l in targetLengths])
 	return graphKey
 
-def loadGraphs(main,db,libIDs,wantedgraphs,siRNAPos,annotation=None,highlightStyles=None):
+def loadGraphs(main,db,libIDs,wantedgraphs,annotation=None,colours=None):
 	for graphDef in wantedgraphs:	#create grpahs based on the data
 		if graphDef[0]=="lendist":
-			addGraph_LenDist(main,graphDef,libIDs,db,highlightStyles=highlightStyles)
+			addGraph_LenDist(main,graphDef,libIDs,db,colours=colours)
 		elif graphDef[0]=="annotCount":
 			if not annotation is None:
-				addGraph_annotCount(main,graphDef,libIDs,db,siRNAPos,annotation=annotation,highlightStyles=highlightStyles)
+				addGraph_annotCount(main,graphDef,libIDs,db,annotation,colours=colours)
 		elif graphDef[0]=="startPos":
-			addGraph_singleLengthCounts(main,graphDef,libIDs,db,annotation=annotation,highlightStyles=highlightStyles)
+			addGraph_singleLengthCounts(main,graphDef,libIDs,db,annotation=annotation,colours=colours)
 		elif graphDef[0]=="singleCov":
-			addGraph_singleLengthCoverage(main,graphDef,libIDs,db,siRNAPos,annotation=annotation,highlightStyles=highlightStyles)
+			addGraph_singleLengthCoverage(main,graphDef,libIDs,db,annotation=annotation,colours=colours)
 		elif graphDef[0]=="multiCov":
 			addGraph_multiLengthCoverage(main,graphDef,libIDs,db)
 		elif graphDef[0]=="heapmap":
-			addGraph_heatmap(main,graphDef,libIDs,db,annotation=annotation,highlightStyles=highlightStyles)
+			addGraph_heatmap(main,graphDef,libIDs,db,annotation=annotation,colours=colours)
 		elif graphDef[0]=="coverageAll":
 			addGraph_coverage(main,graphDef,libIDs,db)
 		else:

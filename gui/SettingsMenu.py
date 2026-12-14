@@ -4,7 +4,6 @@ from tkinter.ttk import Label as ThemedLabel
 from tkinter.ttk import Frame as ThemedFrame
 from tkinter.ttk import Button as ThemedButton
 from tkinter.ttk import Radiobutton as ThemedRadioButton
-from tkinter.ttk import Entry as ThemedEntry
 
 from gui.ParameterManager import ParameterManager
 #from gui.functions import createTogglebutton	#TODO circular import! fix by splitting functions into: widget-generating functions and executing functions !!
@@ -22,7 +21,7 @@ class SettingsMenu():
 		mainframeBase.pack(fill="both",expand=True,anchor="nw")
 		
 		self.PM = ParameterManager(main)	#this gets its own PM so that the keys are the same	(but pass main for error messages)
-		
+		self.tbIDs = list()	#list of toggleButtonIDs to be removed from main when this is destroyed
 		
 		generalSettingsFrame = ThemedFrame(mainframeBase,style="TFrame")
 		generalSettingsFrame.pack(padx=main.frameBorderSize,pady=main.frameBorderSize,fill="both",expand=True,anchor="nw")
@@ -30,13 +29,17 @@ class SettingsMenu():
 		ThemedLabel(generalSettingsFrame,text="General settings",anchor="nw",style="Medium.TLabel").grid(row=0,column=0,columnspan=4,sticky="news",padx=main.frameBorderSize)
 		
 		ThemedLabel(generalSettingsFrame,text="Load last project on startup:",anchor="w").grid(column=0,row=1,columnspan=1,sticky="ew",padx=main.frameBorderSize)
-		gfs.createTogglebutton(main,generalSettingsFrame,self.PM.add("RNAival-load_last_project_on_startup","bool",main.PM.get("RNAival-load_last_project_on_startup"),
-					"Bool error","Wether to load the last project on startup or not.",tag=main.globalProgramSettingsKey)).grid(column=1,row=1,sticky="e")
+		tb,tbid = gfs.createTogglebutton_ID(main,generalSettingsFrame,self.PM.add("RNAival-load_last_project_on_startup","bool",main.PM.get("RNAival-load_last_project_on_startup"),
+					"Bool error","Wether to load the last project on startup or not.",tag=main.globalProgramSettingsKey))
+		tb.grid(column=1,row=1,sticky="e")
+		self.tbIDs.append(tbid)
 		ThemedLabel(generalSettingsFrame,text="Show graphs on project load:",anchor="w").grid(column=0,row=2,columnspan=1,sticky="ew",padx=main.frameBorderSize)
-		gfs.createTogglebutton(main,generalSettingsFrame,self.PM.add("RNAival-show_graphs_on_project_load","bool",main.PM.get("RNAival-show_graphs_on_project_load"),
-					"Bool error","Wether to generate the graphs on project load or not.",tag=main.globalProgramSettingsKey)).grid(column=1,row=2,sticky="e")
+		tb,tbid = gfs.createTogglebutton_ID(main,generalSettingsFrame,self.PM.add("RNAival-show_graphs_on_project_load","bool",main.PM.get("RNAival-show_graphs_on_project_load"),
+					"Bool error","Wether to generate the graphs on project load or not.",tag=main.globalProgramSettingsKey))
+		tb.grid(column=1,row=2,sticky="e")
+		self.tbIDs.append(tbid)
 		ThemedLabel(generalSettingsFrame,text="Threads to use:",anchor="w").grid(column=0,row=3,sticky="w",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
-		ThemedEntry(generalSettingsFrame,textvariable=self.PM.add("RNAival-max_threads_to_use","int",main.PM.get("RNAival-max_threads_to_use"),
+		main.styleman.getStyledEntry_mono(generalSettingsFrame,textvariable=self.PM.add("RNAival-max_threads_to_use","int",main.PM.get("RNAival-max_threads_to_use"),
 				"Threads needs to be an integer!","Number of threads used by external tools.",tag=main.globalProgramSettingsKey)
 					).grid(column=1,row=3,sticky="ew",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
 		
@@ -57,21 +60,23 @@ class SettingsMenu():
 			).grid(column=0,row=0,columnspan=2,sticky="w",padx=main.frameBorderSize)
 		
 		ThemedLabel(projectSettingsFrame,text="Hide Labels and Legends",anchor="w").grid(column=0,row=1,sticky="ew",padx=main.frameBorderSize)
-		gfs.createTogglebutton(main,projectSettingsFrame,self.PM.add("RNAival-hide_Labels_Legends","bool",main.PM.get("RNAival-hide_Labels_Legends"),"boolerror",
-			"Wether to hide axis labels and legends in graphs",tag=main.localProjectSettingsKey)).grid(column=1,row=1,sticky="e")
+		tb,tbid = gfs.createTogglebutton_ID(main,projectSettingsFrame,self.PM.add("RNAival-hide_Labels_Legends","bool",main.PM.get("RNAival-hide_Labels_Legends"),"boolerror",
+			"Wether to hide axis labels and legends in graphs",tag=main.localProjectSettingsKey))
+		tb.grid(column=1,row=1,sticky="e")
+		self.tbIDs.append(tbid)
 		
 		ThemedLabel(projectSettingsFrame,text="Font multiplier (GUI)",anchor="w").grid(column=0,row=2,sticky="w",padx=main.frameBorderSize)
-		ThemedEntry(projectSettingsFrame,textvariable=self.PM.add("RNAival-font_multiplier_GUI","float",main.PM.get("RNAival-font_multiplier_GUI"),
+		main.styleman.getStyledEntry_mono(projectSettingsFrame,textvariable=self.PM.add("RNAival-font_multiplier_GUI","float",main.PM.get("RNAival-font_multiplier_GUI"),
 			"","",tag=main.localProjectSettingsKey)).grid(column=1,row=2,sticky="e",padx=main.frameBorderSize)
 		
 		ThemedLabel(projectSettingsFrame,text="Export width",anchor="w").grid(column=0,row=3,sticky="w",padx=main.frameBorderSize)
-		ThemedEntry(projectSettingsFrame,textvariable=self.PM.add("RNAival-export_width","int",main.PM.get("RNAival-export_width"),
+		main.styleman.getStyledEntry_mono(projectSettingsFrame,textvariable=self.PM.add("RNAival-export_width","int",main.PM.get("RNAival-export_width"),
 			"","",tag=main.localProjectSettingsKey)).grid(column=1,row=3,sticky="e",padx=main.frameBorderSize)
 		ThemedLabel(projectSettingsFrame,text="Export heigth",anchor="w").grid(column=0,row=4,sticky="w",padx=main.frameBorderSize)
-		ThemedEntry(projectSettingsFrame,textvariable=self.PM.add("RNAival-export_height","int",main.PM.get("RNAival-export_height"),
+		main.styleman.getStyledEntry_mono(projectSettingsFrame,textvariable=self.PM.add("RNAival-export_height","int",main.PM.get("RNAival-export_height"),
 			"","",tag=main.localProjectSettingsKey)).grid(column=1,row=4,sticky="e",padx=main.frameBorderSize)
 		ThemedLabel(projectSettingsFrame,text="Font multiplier (SVG)",anchor="w").grid(column=0,row=5,sticky="w",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
-		ThemedEntry(projectSettingsFrame,textvariable=self.PM.add("RNAival-font_multiplier_SVG","float",main.PM.get("RNAival-font_multiplier_SVG"),
+		main.styleman.getStyledEntry_mono(projectSettingsFrame,textvariable=self.PM.add("RNAival-font_multiplier_SVG","float",main.PM.get("RNAival-font_multiplier_SVG"),
 			"","",tag=main.localProjectSettingsKey)).grid(column=1,row=5,sticky="e",padx=main.frameBorderSize,pady=(0,main.frameBorderSize))
 		
 		projectSettingsFrame.columnconfigure(0,weight=1)
@@ -96,6 +101,8 @@ class SettingsMenu():
 			+f"+{int(self.main.mainWindow.winfo_height()/2-self.window.winfo_height()/2)}")
 	
 	def closeWindow(self):	#destroys settings GUI and removes references to self. Does not save settings!
+		for tbid in self.tbIDs:#remove reference to togglebutton from main
+			del self.main.toggleButtonReferenceDict[tbid]
 		self.main.settingsMenu = None
 		self.window.destroy()
 	

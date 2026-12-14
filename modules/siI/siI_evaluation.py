@@ -87,59 +87,32 @@ def loadDataIntoGUI(main,libPairs,params,tableParams=None):
 		
 		if len(graphList) ==1:
 			# ------------- Abundance Bar graph -------------------
+			
+			maxCount = max([graphList[0][1][i][1] for i in range(regionlength-length+1)])
+			for i in range(regionlength-length+1):
+				pointDescriptor[i][-1] = round(graphList[0][1][i][1]/maxCount,3)
+			graphA.addPointDescriptor(descriptorFields,pointDescriptor)	#so that textoutput appears when a bar is selected
+			
+			topPos = list()
+			if not tableParams is None:
+				bestSiRNAsRev = sorted(pointDescriptor, key = lambda x:x[-1],reverse=True)
+				if tableParams["siI-siRNACandidatesGUI"]:
+					topPos = [bestSiRNAsRev[i][2]-1 for i in range(tableParams["siI-siRNACandidatesAmount"])]
+				
 			graphKeyA = f"Abundance_{pairLabel}_l{length}-s{strand}_{regionStart}-{regionEnd}"
-			graphA = Combograph(main,graphKeyA,targetBundle.mainSeqID+"_"+psname+"_"+moduleID,graphType="BAR2",isScrollGraph=False)
+			graphA = Combograph(main,graphKeyA,targetBundle.mainSeqID+"_"+psname+"_"+moduleID,graphType="BAR2",isScrollGraph=False,preSelectedPoints=set(topPos))
 			graphA.bundleID=bundleID
 			graphA.psname=psname
 			graphA.addData(graphList,globalYScale=True,axislabels=axisLabels if not hideLabels else None)
 			main.comboGraphs[graphKeyA+"_"+psname] = graphA
 			#print(f"[siI eval] Added {graphKeyA} to comboGraphs.")
 			
-			maxCount = max([graphList[0][1][i][1] for i in range(regionlength-length+1)])
-			for i in range(regionlength-length+1):
-				pointDescriptor[i][-1] = round(graphList[0][1][i][1]/maxCount,3)
-			graphA.addPointDescriptor(descriptorFields,pointDescriptor)	#so that textoutput appears when a bar is selected
 		elif len(graphList) ==2:
-			# ------------- Abundance Bar2 graph -------------------
-			graphKeyA = f"Abundance_{pairLabel}_l{length}-s{strand}_{regionStart}-{regionEnd}"		#Used for dictionary key and filename
-			graphTitleA = f"{pairLabel} - Abundance: l{length}, s{strand}, {regionStart}-{regionEnd}"	#used as GUI and SVG graph title
-			tabNameA = f"{pairLabel} - Abundance"											#Used as tab name
-			graphA = Combograph(main,graphTitleA,targetBundle.mainSeqID+"_"+psname+"_"+moduleID,graphType="BAR2",isScrollGraph=False,fileName=graphKeyA,tabName=tabNameA)
-			graphA.bundleID=bundleID
-			graphA.psname=psname
-			counts2 = [(graphList[0][1][i][0],graphList[0][1][i][1],graphList[1][1][i][1])
-						 for i in range(regionlength-length+1)]
-			counts2Graph = ("",counts2)	#single graph gets no extra title
-			graphA.addData([counts2Graph],axislabels=[("5' Position on target","Abundance (enriched: +, control: -)")] if not hideLabels else None)
-			main.comboGraphs[graphKeyA+"_"+psname] = graphA
-			
-			# ------------- Volcano-like scatter graph -------------------
-			graphKeyV = f"Foldchange_{pairLabel}_l{length}-s{strand}_{regionStart}-{regionEnd}"
-			graphTitleV = f"{pairLabel} - Foldchange: l{length}, s{strand}, {regionStart}-{regionEnd}"
-			tabNameV = f"{pairLabel} - Foldchange"
-			graphV = Combograph(main,graphTitleV,targetBundle.mainSeqID+"_"+psname+"_"+moduleID,graphType="SCATTER",isScrollGraph=False,fileName=graphKeyV,tabName=tabNameV)
-			graphV.bundleID=bundleID
-			graphV.psname=psname
-			points = [(graphList[0][1][i][0],log2((graphList[0][1][i][1]+1)/(graphList[1][1][i][1]+1)),log2(abs(graphList[0][1][i][1]-graphList[1][1][i][1])+1))
-					for i in range(regionlength-length+1)]
-			
-			# ------------- diff Bar graph -------------------
-			#pointHeatValues = [log2((graphList[0][1][i][1]+1)/(graphList[1][1][i][1]+1)) for i in range(regionlength-length+1)]
-			#maxHeat = max(max(pointHeatValues),1)
-			#col1 = "#000000"
-			#col2 = "#00ff00"
-			#pointColours = [interpolateColoursFraction(val/maxHeat, col1, col2) for val in pointHeatValues]
-			#logPoolCounts = [(graphList[0][1][i][0],graphList[0][1][i][0],log2(abs(graphList[0][1][i][1]-graphList[1][1][i][1])+1))
-			#			 for i in range(regionlength-length+1)]
-			#logPoolGraph = (graphList[0][0]+"_log",logPoolCounts)
-			#graphV.addData([(graphList[0][0]+"_Volcano",points),logPoolGraph],
-			#	axislabels=[("Log2 Foldchange","Log2 Difference"),("Position","Log2 Difference")])
-			graphV.addData([("",points)],	#Only show volcano
-				axislabels=[("Log2 Foldchange","Log2 Difference")] if not hideLabels else None)
-			
-			main.comboGraphs[graphKeyV+"_"+psname] = graphV
 			
 			# ------------- fill out remaining fields -------------------
+			
+			points = [(graphList[0][1][i][0],log2((graphList[0][1][i][1]+1)/(graphList[1][1][i][1]+1)),log2(abs(graphList[0][1][i][1]-graphList[1][1][i][1])+1))
+					for i in range(regionlength-length+1)]
 			descriptorFields.extend(["count control","foldchange","log2FC","diff","log2Diff"])
 			for i in range(len(points)):
 				pointDescriptor[i].extend([
@@ -170,7 +143,53 @@ def loadDataIntoGUI(main,libPairs,params,tableParams=None):
 			pointDescriptorShort = [None]*len(points)
 			for i in range(len(points)):
 				pointDescriptorShort[i] = pointDescriptor[i][0:10]+[pointDescriptor[i][-1]]
-			graphV.addPointDescriptor(descriptorFieldsShort,pointDescriptorShort)
+			
+			
+			topPos = list()
+			if not tableParams is None:
+				bestSiRNAsRev = sorted(pointDescriptor, key = lambda x:x[-1],reverse=True)
+				if tableParams["siI-siRNACandidatesGUI"]:
+					topPos = [bestSiRNAsRev[i][2]-1 for i in range(tableParams["siI-siRNACandidatesAmount"])]	#3' pos as index (-1)
+			
+			# ------------- Volcano-like scatter graph -------------------
+			graphKeyV = f"Foldchange_{pairLabel}_l{length}-s{strand}_{regionStart}-{regionEnd}"
+			graphTitleV = f"{pairLabel} - Foldchange: l{length}, s{strand}, {regionStart}-{regionEnd}"
+			tabNameV = f"{pairLabel} - Foldchange"
+			graphV = Combograph(main,graphTitleV,targetBundle.mainSeqID+"_"+psname+"_"+moduleID,graphType="SCATTER",isScrollGraph=False,
+				fileName=graphKeyV,tabName=tabNameV,preSelectedPoints=set(topPos))
+			graphV.bundleID=bundleID
+			graphV.psname=psname
+			graphV.addData([("",points)],	#Only show volcano
+				axislabels=[("Log2 Foldchange","Log2 Difference")] if not hideLabels else None)
+			main.comboGraphs[graphKeyV+"_"+psname] = graphV
+			graphV.addPointDescriptor(descriptorFieldsShort,pointDescriptorShort)	#make text output when clicked on
+			
+			# ------------- Abundance Bar2 graph -------------------
+			graphKeyA = f"Abundance_{pairLabel}_l{length}-s{strand}_{regionStart}-{regionEnd}"		#Used for dictionary key and filename
+			graphTitleA = f"{pairLabel} - Abundance: l{length}, s{strand}, {regionStart}-{regionEnd}"	#used as GUI and SVG graph title
+			tabNameA = f"{pairLabel} - Abundance"											#Used as tab name
+			graphA = Combograph(main,graphTitleA,targetBundle.mainSeqID+"_"+psname+"_"+moduleID,graphType="BAR2",isScrollGraph=False,
+				fileName=graphKeyA,tabName=tabNameA,preSelectedPoints=set(topPos))
+			graphA.bundleID=bundleID
+			graphA.psname=psname
+			counts2 = [(graphList[0][1][i][0],graphList[0][1][i][1],graphList[1][1][i][1])
+						 for i in range(regionlength-length+1)]
+			counts2Graph = ("",counts2)	#single graph gets no extra title
+			graphA.addData([counts2Graph],axislabels=[("5' Position on target","Abundance (enriched: +, control: -)")] if not hideLabels else None)
+			main.comboGraphs[graphKeyA+"_"+psname] = graphA
+			
+			
+			# ------------- diff Bar graph -------------------
+			#pointHeatValues = [log2((graphList[0][1][i][1]+1)/(graphList[1][1][i][1]+1)) for i in range(regionlength-length+1)]
+			#maxHeat = max(max(pointHeatValues),1)
+			#col1 = "#000000"
+			#col2 = "#00ff00"
+			#pointColours = [interpolateColoursFraction(val/maxHeat, col1, col2) for val in pointHeatValues]
+			#logPoolCounts = [(graphList[0][1][i][0],graphList[0][1][i][0],log2(abs(graphList[0][1][i][1]-graphList[1][1][i][1])+1))
+			#			 for i in range(regionlength-length+1)]
+			#logPoolGraph = (graphList[0][0]+"_log",logPoolCounts)
+			#graphV.addData([(graphList[0][0]+"_Volcano",points),logPoolGraph],
+			#	axislabels=[("Log2 Foldchange","Log2 Difference"),("Position","Log2 Difference")])
 			
 			if False:
 				# ------------- Score graph -------------------

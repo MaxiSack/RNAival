@@ -14,7 +14,8 @@ import gui.functions as fun
 #stores the data, syncs the sizes, distributes them and later displays in gui
 
 class Combograph:
-	def __init__(self,main,title,groupID,graphType=None,legend=None,positionalColouring=None,styles=None,xlab=None,ylab=None,lineColours=None,isScrollGraph=True,fileName=None,tabName=None):
+	def __init__(self,main,title,groupID,graphType=None,legend=None,positionalColouring=None,styles=None,
+		xlab=None,ylab=None,lineColours=None,isScrollGraph=True,fileName=None,tabName=None,preSelectedPoints=None,xMarks=None):
 		
 		#when changing params: just re-draw...? ~ requires checking if the respective Combograph already exists
 		
@@ -38,6 +39,7 @@ class Combograph:
 		
 		self.xLabels=None
 		self.xLabelSpace=0
+		self.xMarks=xMarks
 		
 		self.allGraphData = dict()		#dict of graphName -> graphData
 		#graphData can be:
@@ -70,6 +72,10 @@ class Combograph:
 		self.descriptorFields = None
 		self.pointDescriptor = None
 		self.axislabels=dict()
+		
+		if preSelectedPoints is not None:	#Warning: this may desync connected graphs if preSelectedPoints arent identical!
+			for point in preSelectedPoints:
+				self.selectedPoints.add(point)
 		
 		self.lineColours=lineColours
 		
@@ -164,7 +170,7 @@ class Combograph:
 			#resultsPath is only used for the inate eps export of tkinter canvas
 			newGraph = ig.InteractiveGraph(main,self.comboFrame,graphCanvasHeight,graphName,resultsPath,styles=self.styles,
 				positionalColouring=self.positionalColouring,graphType = self.graphType,parentCombo=self,
-				xlab=xlab,ylab=ylab,lineColours=self.lineColours)
+				xlab=xlab,ylab=ylab,lineColours=self.lineColours,xMarks=self.xMarks)
 			self.IGdict[graphName]=newGraph
 			#print("[Combo] Y-bins for IG: "+str(self.ybins))
 			newGraph.setXLabels(self.xLabels)
@@ -172,6 +178,13 @@ class Combograph:
 			if self.globalYScale: 
 				newGraph.globalYScale = True
 				newGraph.axis_y_min,newGraph.axis_y_max,newGraph.axis_y_step = self.axis_y_min,self.axis_y_max,self.axis_y_step
+		
+		
+		#self.selectedPoints.add(pos)
+		#for igraph in self.IGdict.values():
+		#	igraph.selectPoint(pos)
+		
+		#set highlightpositions for HEATMap!
 	
 	def drawOntoGui(self,fontMultiplier=1.0):
 		#print("[Combo] Drawing IGs of combograph "+str(self.title)+" onto GUI")
@@ -199,9 +212,12 @@ class Combograph:
 	
 	def clearPoint(self, pos):
 		#print(f"[Combo] [{self.title}] Clearing point at position {pos} from {self.selectedPoints}")
-		self.selectedPoints.remove(pos)
-		for igraph in self.IGdict.values():
-			igraph.clearPoint(pos)
+		try:
+			self.selectedPoints.remove(pos)
+			for igraph in self.IGdict.values():
+				igraph.clearPoint(pos)
+		except:	#this happens when not all connected graphs points get the same pre-selection!
+			print(f"[Error][Combo] [{self.title}] Error when clearing point at position {pos} from {self.selectedPoints}")
 	
 	def clearSelection(self):
 		#print("[Combo] Clearing selected points:\n"+str(self.selectedPoints))

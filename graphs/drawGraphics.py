@@ -105,6 +105,7 @@ class SVG_Canvas:
 		points = " ".join([f"{round(p[0],3)},{round(p[1],3)}" for p in pointList])
 		self.svg.append("\t"*self.indentlevel+f"<polyline stroke-width=\"{width}\" stroke=\"{fill}\" fill=\"none\" points=\"{points}\" />")
 	def create_rectangle(self,x1,y1,x2,y2,fill="black",outline="black",width=1):
+		if fill=="":fill="None"
 		self.svg.append("\t"*self.indentlevel+svg_drawRect(x1,min(y1,y2),x2-x1,abs(y2-y1),sw=width,stroke=outline,fill=fill))
 	def create_rectangleInGroup(self,x1,y1,x2,y2,fill="black",outline="black",width=1,cellBG=None):
 		if fill==cellBG:fill=None #rect with negative height doesnt work, always top-left to bottom right
@@ -156,7 +157,7 @@ def canvas_createLegend(canvas,x1,y1,x2,y2,legend,vertical=True,textcolour="blac
 			text=str(desc),anchor="w",fill=textcolour,font="System "+str(int(12*fontMultiplier)))
 	canvas.close_group()
 
-def canvas_createXAxis(canvas,x_xaxisStart,x_xaxisEnd,y_xaxisStart,startv,endv,by,linewidth=2,lineColour="black",fontsize=10):
+def canvas_createXAxis(canvas,x_xaxisStart,x_xaxisEnd,y_xaxisStart,startv,endv,by,linewidth=2,lineColour="black",fontsize=10,vertical=False):
 	canvas.open_group()
 	font="System "+str(fontsize)
 	#print(f"[Debug][DrawAxisX] Start: {startv}, End: {endv}, By: {by}")
@@ -178,15 +179,19 @@ def canvas_createXAxis(canvas,x_xaxisStart,x_xaxisEnd,y_xaxisStart,startv,endv,b
 	
 	xNumberSpacer = linewidth
 	groupAttributes = f"text-anchor=\"middle\" dominant-baseline=\"hanging\" style=\"font-size:{fontsize*2}px;font-family:Arial;fill:{lineColour}\""
-	canvas.open_groupAttributes(groupAttributes)
+	if not vertical:canvas.open_groupAttributes(groupAttributes)
+	else:canvas.open_group()
 	for step in range(0,nbreaks):
 		x1=x_xaxisStart + binwidth*step
 		xval = round(startv+by*step,3)
-		canvas.create_text_plain((x1,y2+xNumberSpacer),text=str(xval),anchor="n",fill=lineColour,font=font)	#translates to create_text for TKinter canvas
+		if not vertical:
+			canvas.create_text_plain((x1,y2+xNumberSpacer),text=str(xval),anchor="n",fill=lineColour,font=font)	#translates to create_text for TKinter canvas
+		else:
+			canvas.create_text((x1,y2+xNumberSpacer),text=str(xval),anchor="w",fill=lineColour,font=font,angle=-90)
 	canvas.close_group()
 	canvas.close_group()
 
-def canvas_createXAxis_breaks(canvas,x_xaxisStart,x_xaxisEnd,y_xaxisStart,breaks=None,linewidth=2,lineColour="black",fontsize=10):
+def canvas_createXAxis_breaks(canvas,x_xaxisStart,x_xaxisEnd,y_xaxisStart,breaks=None,linewidth=2,lineColour="black",fontsize=10,vertical=False):
 	canvas.open_group()
 	font="System "+str(fontsize)
 	#print(f"[Debug][DrawAxisX-breaks] Start: {startv}, End: {endv}, By: {by}")
@@ -207,11 +212,15 @@ def canvas_createXAxis_breaks(canvas,x_xaxisStart,x_xaxisEnd,y_xaxisStart,breaks
 	
 	xNumberSpacer = linewidth
 	groupAttributes = f"text-anchor=\"middle\" dominant-baseline=\"hanging\" style=\"font-size:{fontsize*2}px;font-family:Arial;fill:{lineColour}\""
-	canvas.open_groupAttributes(groupAttributes)
+	if not vertical:canvas.open_groupAttributes(groupAttributes)
+	else:canvas.open_group()
 	for step in range(0,nbreaks):
 		x1=x_xaxisStart + binwidth/2 + binwidth*step
 		xval = breaks[step]
-		canvas.create_text_plain((x1,y2+xNumberSpacer),text=str(xval),anchor="n",fill=lineColour,font=font)
+		if not vertical:
+			canvas.create_text_plain((x1,y2+xNumberSpacer),text=str(xval),anchor="n",fill=lineColour,font=font)
+		else:
+			canvas.create_text((x1,y2+xNumberSpacer),text=str(xval),anchor="w",fill=lineColour,font=font,angle=-90)
 	canvas.close_group()
 	canvas.close_group()
 		
@@ -364,6 +373,7 @@ def canvas_createBars(graph,canvas,data,x_dataStart,x_dataSpace,y_dataStart,y_da
 					bars[i][j-1] = canvas.create_line(x1,y1,x2,y2,fill=barcolours[i][j-1][0],width=barwidth)
 		canvas.close_group()
 	
+	barhighlights = dict()
 	if len(highlightpos)>0:
 		canvas.open_group()
 		for i in highlightpos:
@@ -374,10 +384,10 @@ def canvas_createBars(graph,canvas,data,x_dataStart,x_dataSpace,y_dataStart,y_da
 			x2 = xcenter + graph.barradius
 			y1 = y_dataStart
 			y2 = y_dataStart+graph.y_dataSpace
-			canvas.create_rectangle(x1,y1,x2,y2,fill="None",outline=highlightColour)
+			barhighlights[i] = canvas.create_rectangle(x1,y1,x2,y2,fill="",outline=highlightColour)
 		canvas.close_group()
 	canvas.close_group()
-	return bars
+	return bars,barhighlights
 
 def canvas_createLines(graph,canvas,data,x_dataStart,x_dataSpace,y_dataStart,y_dataSpace,xmin,xmax,ymin,ymax,linewidth=2,lineColours=None,discreetX=False,
 		highlightpos=set(),highlightColour="#ff00ff"):
@@ -407,6 +417,7 @@ def canvas_createLines(graph,canvas,data,x_dataStart,x_dataSpace,y_dataStart,y_d
 		lines[j-1] = canvas.create_line(coords,fill=lineColours[j-1],width=linewidth)
 	canvas.close_group()
 	
+	barhighlights = dict()
 	if len(highlightpos)>0:
 		canvas.open_group()
 		for i in highlightpos:
@@ -417,10 +428,10 @@ def canvas_createLines(graph,canvas,data,x_dataStart,x_dataSpace,y_dataStart,y_d
 			x2 = xcenter + graph.barradius
 			y1 = y_dataStart
 			y2 = y_dataStart+graph.y_dataSpace
-			canvas.create_rectangle(x1,y1,x2,y2,fill="None",outline=highlightColour)
+			barhighlights[i] = canvas.create_rectangle(x1,y1,x2,y2,fill="",outline=highlightColour)
 		canvas.close_group()
 	canvas.close_group()
-	return lines
+	return lines,barhighlights
 
 def canvas_createPoints(graph,canvas,data,x_dataStart,x_dataSpace,y_dataStart,y_dataSpace,xmin,xmax,ymin,ymax,pointRadius=10,discreetX=False,fillColour="#000000",
 				highlightpos=set(),highlightColour="#ff00ff"):
@@ -467,7 +478,8 @@ def canvas_createPoints(graph,canvas,data,x_dataStart,x_dataSpace,y_dataStart,y_
 	canvas.close_group()
 	return points
 
-def canvas_createHeatmap(graph,canvas,data,x_dataStart,x_dataSpace,y_dataStart,y_dataSpace,colourscale,xmax,fontMultiplier=1.0,cellBG="#000000"):
+def canvas_createHeatmap(graph,canvas,data,x_dataStart,x_dataSpace,y_dataStart,y_dataSpace,colourscale,xmax,fontMultiplier=1.0,cellBG="#000000",
+				highlightpos=set(),highlightColour="#ff00ff"):
 	#------------ Data -> cells ---------------------
 	cells = [[None]*len(data[0]) for i in range(len(data))]
 	
@@ -488,7 +500,7 @@ def canvas_createHeatmap(graph,canvas,data,x_dataStart,x_dataSpace,y_dataStart,y
 	canvas.open_groupAttributes(groupAttributes)	
 	for x,column in enumerate(data):
 		for y,value in enumerate(column):
-			if (x,y) in graph.positionalColouring:continue
+			if (x,y) in highlightpos:continue
 			cellColour = getColour(value,colourscale)
 			try:
 				cells[x][y] = canvas.create_rectangleInGroup(
@@ -500,16 +512,16 @@ def canvas_createHeatmap(graph,canvas,data,x_dataStart,x_dataSpace,y_dataStart,y
 				print(e)
 	canvas.close_group()
 	
-	if len(graph.positionalColouring)>0:
+	if len(highlightpos)>0:
 		groupAttributes = f"style=\"fill:{cellBG};stroke-width:3;stroke:#ff00ff\""
 		canvas.open_groupAttributes(groupAttributes)	
-		for (x,y) in graph.positionalColouring:	#draw highlighted cells later, better for SVG compatibility
+		for (x,y) in highlightpos:	#draw highlighted cells later, better for SVG compatibility
 			cellColour = getColour(data[x][y],colourscale)
 			cells[x][y] = canvas.create_rectangleInGroup(
 				x_dataStart+(x)*xdataToPix, y2-(y)*ydataToPix,
 				x_dataStart+(x+1)*xdataToPix, y2-(y+1)*ydataToPix,
 				fill=cellColour,outline="#ff00ff",width=3*fontMultiplier)
-			graph.highlightpositions.add((x,y))
+			#graph.highlightpositions.add((x,y))
 		canvas.close_group()
 	canvas.close_group()
 	return cells
@@ -545,6 +557,8 @@ def canvas_createPlot(graph,canvas,data,width,height,lineColour="black",graphTyp
 	if sideTitle:sideTitleBuffer	= int(200*fontMultiplier)
 	if xlabel:xlabelBuffer		= int(50*fontMultiplier)
 	if xaxis:xaxisBuffer		= int(40*fontMultiplier)
+	if graph.xMarks is not None:
+		xaxisBuffer+=graph.xMarks[1]
 	if ylabel:ylabelBuffer		= int(50*fontMultiplier)
 	if yaxis:yaxisBuffer		= int(120*fontMultiplier)
 	if legend:legendBuffer		= int(410*fontMultiplier)
@@ -612,9 +626,11 @@ def canvas_createPlot(graph,canvas,data,width,height,lineColour="black",graphTyp
 		breaks = [p[0] for p in data] 
 		if not graph.xLabels is None:
 			breaks = [graph.xLabels[p[0]] for p in data]
-		canvas_createXAxis_breaks(canvas,x_xaxisStart,x_xaxisEnd,y_xaxisStart,breaks=breaks,fontsize=int(10*fontMultiplier),lineColour=lineColour)
+		canvas_createXAxis_breaks(canvas,x_xaxisStart,x_xaxisEnd,y_xaxisStart,breaks=breaks,fontsize=int(10*fontMultiplier),lineColour=lineColour,
+			vertical = graph.xMarks is not None)
 	else:
-		canvas_createXAxis(canvas,x_xaxisStart,x_xaxisEnd,y_xaxisStart,axis_x_min,axis_x_max,axis_x_step,fontsize=int(10*fontMultiplier),lineColour=lineColour)
+		canvas_createXAxis(canvas,x_xaxisStart,x_xaxisEnd,y_xaxisStart,axis_x_min,axis_x_max,axis_x_step,fontsize=int(10*fontMultiplier),lineColour=lineColour,
+			vertical = graph.xMarks is not None)
 	
 	if graphType=="HEAT":#split yaxis for heatmap
 		canvas_createSplitYAxis(canvas,y_yaxisStart,y_yaxisEnd,x_yaxisStart,startv=axis_y_min,endv=axis_y_max,linewidth=2,yaxisBuffer=20,
@@ -636,9 +652,6 @@ def canvas_createPlot(graph,canvas,data,width,height,lineColour="black",graphTyp
 	#--------------------------------- colouring stuff ---------------------------------
 	barcolours=None
 	if not graphType=="HEAT" and not graph.positionalColouring is None:
-		
-		#TODO unify and improve the colouring of graphs
-		
 		barcolours=[None]*len(data)
 		nbarsPerPoint=len(data[0])-1
 		for i,point in enumerate(data):
@@ -652,7 +665,7 @@ def canvas_createPlot(graph,canvas,data,width,height,lineColour="black",graphTyp
 	
 	#--------------------------------- Bounding box of Data ---------------------------------
 	if graphType=="BAR" or graphType=="BAR2":
-		dataObjects = canvas_createBars(graph,canvas,
+		dataObjects,barhighlights = canvas_createBars(graph,canvas,
 			data,x_dataStart,x_dataSpace,y_dataStart,y_dataSpace,
 			axis_x_min,axis_x_max,axis_y_min,axis_y_max,
 			discreetX=discreetX,barcolours=barcolours,lineColour=lineColour,defBarcol=graph.styles["default"][0],
@@ -663,7 +676,7 @@ def canvas_createPlot(graph,canvas,data,width,height,lineColour="black",graphTyp
 			lineColours = ["red","red","green","green","blue","blue"]
 		else:
 			lineColours = graph.lineColours
-		dataObjects = canvas_createLines(graph,canvas,data,
+		dataObjects,barhighlights = canvas_createLines(graph,canvas,data,
 			x_dataStart,x_dataSpace,y_dataStart,y_dataSpace,
 			axis_x_min,axis_x_max,axis_y_min,axis_y_max,
 			linewidth=5,lineColours=lineColours,discreetX=discreetX,
@@ -677,13 +690,17 @@ def canvas_createPlot(graph,canvas,data,width,height,lineColour="black",graphTyp
 			highlightpos=highlightpos,highlightColour=highlightColour)
 		
 	elif graphType=="HEAT":
-		dataObjects = canvas_createHeatmap(graph,canvas,data,x_dataStart,x_dataSpace,y_dataStart,y_dataSpace,colourscale,axis_x_max)
+		dataObjects = canvas_createHeatmap(graph,canvas,data,x_dataStart,x_dataSpace,y_dataStart,y_dataSpace,colourscale,axis_x_max,
+			highlightpos=highlightpos,highlightColour=highlightColour)
 	
 	canvas.close_group()	#graph group end
 	
 	#--------------------------------- Return objects ---------------------------------
-	if graphType=="multiLine" or graphType=="SCATTER" or graphType=="BAR" or graphType=="BAR2" or graphType=="HEAT":
-		return dataObjects
+	if graphType=="multiLine" or graphType=="BAR" or graphType=="BAR2":
+		return dataObjects,barhighlights
+	
+	if graphType=="SCATTER"  or graphType=="HEAT":
+		return dataObjects,None
 	return False
 
 def createBarHighlight(graph,pos):	#Used to create a highlight border around bars	#TODO scale width with os scalefactor!

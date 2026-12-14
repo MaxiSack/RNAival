@@ -11,13 +11,13 @@ from tkinter import CENTER as tkinterCENTER
 from tkinter import BooleanVar
 from tkinter import StringVar
 from tkinter import IntVar
+from tkinter import Toplevel
+
 from tkinter.ttk import Notebook
 from tkinter.ttk import Label as ThemedLabel
 from tkinter.ttk import Frame as ThemedFrame
 from tkinter.ttk import Button as ThemedButton
 from tkinter.ttk import Scrollbar as ThemedScrollbar
-from tkinter.ttk import Entry as ThemedEntry
-from tkinter import Toplevel
 from tkinter.filedialog import askdirectory
 from tkinter.filedialog import askopenfilename
 
@@ -47,7 +47,7 @@ def createNewProjectMenu(main):
 	
 	ThemedLabel(newWindowFrame,text="Create new project",style="Medium.TLabel",anchor="n").grid(column=0,row=0,columnspan=2,sticky="news")
 	ThemedLabel(newWindowFrame,text="Name:").grid(column=0,row=1,sticky="news")
-	pnentry = ThemedEntry(newWindowFrame,textvariable=newWindow.projectNameVar)
+	pnentry = main.styleman.getStyledEntry(newWindowFrame,textvariable=newWindow.projectNameVar)
 	pnentry.grid(column=1,row=1,sticky="news",columnspan=2)
 	#also bind ENTER in this entry to create new project
 	pnentry.bind("<Return>",lambda event, main=main,projectParentPath=projectParentPath,newWindow=newWindow:createNewProject(main,projectParentPath,newWindow))
@@ -430,12 +430,16 @@ def _toggleBoolButton(main,ID):	#Switches all buttons from the same group
 			button["image"]=main.box_filled
 		main.toggleButtonReferenceDict[ID][1].set(True)
 
-def createTogglebutton(main,parent,boolVar,syncKey=None):	#Button that switches state when pressed || Checkbutton exists, but has other problems...
+def createTogglebutton_ID(main,parent,boolVar,syncKey=None):	#this function also returns the ID for removal from dictionary
 	ID = len(main.toggleButtonReferenceDict.keys()) if syncKey is None else syncKey	#Can be synchronised with other buttons
 	tb = ThemedButton(parent,command=lambda main=main,i=ID: _toggleBoolButton(main,i),style="FlatText.TButton",image=main.box_empty)
 	if not ID in main.toggleButtonReferenceDict:main.toggleButtonReferenceDict[ID] = [list(),boolVar]
 	main.toggleButtonReferenceDict[ID][0].append(tb)
 	if boolVar.get():tb["image"]=main.box_filled	#does not update when the underlying var changes state!
+	return tb,ID
+	
+def createTogglebutton(main,parent,boolVar,syncKey=None):	#Button that switches state when pressed || Checkbutton exists, but has other problems...
+	tb,ID = createTogglebutton_ID(main,parent,boolVar,syncKey=syncKey)
 	return tb
 
 def makeParameterToggleFrame(main,parent,title,toggleVar=None):	#only used by dsp_eval, but can be used by other modules as well
